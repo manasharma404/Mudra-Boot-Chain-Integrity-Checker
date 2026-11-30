@@ -128,3 +128,16 @@ def test_w4_not_on_the_esp(tmp_path: Path) -> None:
     files = w4_files(data, b"MZ not this one")
     files["eventlog/binary_bios_measurements"] = spec_id([(0x000B, 32)]) + image_event("\\EFI\\gone.efi", hashlib.sha256(b"x").digest())
     assert by_id(run(tmp_path, files)[0])["W4.ESP"]["severity"] == "info"
+
+
+@needs_stub
+def test_w4_kernel_replaced_since_boot(tmp_path: Path) -> None:
+    # Seen on the teammate's laptop: the booted kernel (loaded from memory, no path) is no longer on
+    # the ESP, and the vmlinuz there matches no measurement: an update waiting for a restart.
+    data = STUB.read_bytes()
+    files = fixture_files()
+    files["eventlog/binary_bios_measurements"] = spec_id([(0x000B, 32)]) + image_event(None, hashlib.sha256(b"old kernel").digest())
+    files["esp/files/vmlinuz-linux"] = data
+    f = by_id(run(tmp_path, files)[0])["W4.ESP"]
+    assert f["severity"] == "amber" and "vmlinuz-linux" in f["expert"]
+    assert any("next boot" in e["value"] for e in f["evidence"])

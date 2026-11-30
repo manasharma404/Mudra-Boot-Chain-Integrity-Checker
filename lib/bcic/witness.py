@@ -193,6 +193,17 @@ def _w4(m: Model, texts: Texts, found) -> tuple[Witness | None, list[Finding]]:
         else:
             missing.append(label)
             ev.append(Evidence(label, "not found on the ESP", "eventlog PCR 4"))
+    # A kernel loaded from memory has no path. If such a program is missing while a kernel on the
+    # ESP matches no measurement of this boot, the kernel on disk was most likely replaced since boot
+    # (an update waiting for the next restart). Say whether the firmware would accept the new one.
+    measured = {d for e in events for d in e.digests.values()}
+    if any(lbl.startswith("event ") for lbl in missing):
+        for name, hs in files.items():
+            base = name.rsplit("/", 1)[-1].lower()
+            if (base.startswith("vmlinuz") or name.lower().startswith("efi/linux/")) and not set(hs.values()) & measured:
+                changed.append(f"{name} (on disk now, not the kernel this boot ran: probably an update waiting for a restart)")
+                ev.append(Evidence(name, "kernel on the ESP matches no PCR 4 measurement of this boot; " + _next_boot(m, name),
+                                   "esp / eventlog PCR 4"))
     srcs = [_src("Authenticode hash of each ESP file", f"{len(files)} programs hashed", "now"),
             _src("PCR 4 digests", f"{len(events)} boot programs measured, {len(same)} found on disk", "boot")]
     expert = (f"{len(same)} of {len(events)} PCR 4 programs found on the ESP with the same hash"
@@ -205,6 +216,21 @@ def _w4(m: Model, texts: Texts, found) -> tuple[Witness | None, list[Finding]]:
     else:
         f = make("W4.ESP", "info", CAT, texts, expert, variant="notfound", evidence=ev, witnesses=["W4"])
     return Witness("W4", "The boot programs on disk are the ones that ran", not changed if same else None, srcs, f.id), [f]
+
+
+def _next_boot(m: Model, name: str) -> str:
+    """Would the firmware accept this ESP program at the next boot, under today's db and dbx (H1 model)?"""
+    from bcic import predict as pr
+    data = m.bundle.read("esp/files/" + name)
+    img = pe.parse(data)
+    h = img.authenticode(data) if img.ranges else None
+    if h is None or "db" not in m.vars:
+        return "not checked"
+    ok, entry, why = pr.approve(h, pr.signatures(img, h), pr.entries(m.vars["db"].data),
+                                pr.entries(m.vars["dbx"].data) if "dbx" in m.vars else [])
+    if m.vars.get("SecureBoot") is not None and m.vars["SecureBoot"].as_bool() is False:
+        return "Secure Boot is off, so it will start regardless"
+    return f"next boot: approved by {entry.label}" if ok and entry else f"next boot: would be refused ({why})"
 
 
 # --- W5: Machine Owner Keys, W6: SBAT level ------------------------------------------------------------
