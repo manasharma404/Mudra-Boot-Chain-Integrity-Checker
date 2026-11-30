@@ -40,7 +40,7 @@ from bcic.parsers import esl, pe
 from bcic.parsers.eventlog import (EV_EFI_BOOT_SERVICES_APPLICATION, EV_EFI_VARIABLE_AUTHORITY,
                                    EV_EFI_VARIABLE_DRIVER_CONFIG, EV_NO_ACTION)
 
-MODEL = "EDK2 model, validated on OVMF 202608 in five lab scenarios (vm/results.tsv); other firmware may differ"
+MODEL = "EDK2 model, validated on OVMF 202608 in six lab scenarios (vm/results.tsv); other firmware may differ"
 PKCS7_GUID = "4aafd29d-68df-49ee-8aa9-347d375665a7"
 WIN_CERT_TYPE_EFI_GUID = 0x0EF1
 X509_TYPE = "a5c059a1-94e4-4aa7-87b5-ab155c2bf072"
@@ -107,6 +107,7 @@ def esl_for(cert_ids: list[str], owner: str = MICROSOFT_OWNER) -> bytes:
 SCENARIOS = {
     "add-2023": [("KEK", ["kek-2023"]), ("db", ["windows-uefi-2023", "uefi-ca-2023", "option-rom-2023"])],
     "revoke-uefi-2011": [("dbx", ["uefi-ca-2011"])],
+    "revoke-windows-pca-2011": [("dbx", ["windows-pca-2011"])],          # the BlackLotus mitigation
 }
 
 

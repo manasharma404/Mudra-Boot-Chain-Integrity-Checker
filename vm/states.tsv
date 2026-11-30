@@ -1,0 +1,5 @@
+state	verdict	2023 certificates missing	Windows boot managers (RO.DB.WINDOWS)	third-party boot loaders (RO.DB.UEFICA2011)	findings that need attention
+2011 world	amber	kek-2023, windows-uefi-2023, uefi-ca-2023, option-rom-2023	info: Windows certificates in db: windows-pca-2011.	info: Microsoft Corporation UEFI CA 2011 is in db.	RO.KEK2023 (amber), RO.DB.UEFICA2023 (amber)
+2023 world	green	none	info: Windows certificates in db: windows-pca-2011, windows-uefi-2023.	info: Microsoft Corporation UEFI CA 2011 is in db.	none
+2023 world, Windows PCA 2011 revoked	green	none	info: Windows certificates in db: windows-pca-2011 (revoked in dbx), windows-uefi-2023.	info: Microsoft Corporation UEFI CA 2011 is in db.	none
+2023 world, UEFI CA 2011 revoked	green	none	info: Windows certificates in db: windows-pca-2011, windows-uefi-2023.	info: Microsoft Corporation UEFI CA 2011 is in db but revoked in dbx.	none

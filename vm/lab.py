@@ -5,6 +5,7 @@
   PYTHONPATH=lib python3 vm/lab.py esl OUT lab FILE.der...    list of lab certificates
   PYTHONPATH=lib python3 vm/lab.py dualsign SIGNED.efi SIG.p7 OUT.efi
   PYTHONPATH=lib python3 vm/lab.py results WORK OUT.tsv
+  PYTHONPATH=lib python3 vm/lab.py states WORK OUT.tsv        objective 4: bcic on each rollover state
 """
 
 from __future__ import annotations
@@ -114,6 +115,35 @@ def results(work: Path, out: Path) -> int:
     return 0
 
 
+STATES = [("2011 world", "add-2023-before"), ("2023 world", "add-2023-after"),
+          ("2023 world, Windows PCA 2011 revoked", "revoke-windows-pca-2011-after"),
+          ("2023 world, UEFI CA 2011 revoked", "revoke-uefi-2011-after")]
+
+
+def states(work: Path, out: Path) -> int:
+    """Objective 4: what bcic says about each rollover state, from the reports of the VM boots."""
+    head = ["state", "verdict", "2023 certificates missing", "Windows boot managers (RO.DB.WINDOWS)",
+            "third-party boot loaders (RO.DB.UEFICA2011)", "findings that need attention"]
+    rows = []
+    for label, run in STATES:
+        r = _load(work / "states" / f"{run}.json")
+        if r is None:
+            rows.append([label, "not captured", "-", "-", "-", "-"])
+            continue
+        found = {f["id"]: f for f in r["findings"]}
+
+        def say(fid: str) -> str:                  # the finding's exact facts, which differ by state
+            return f'{found[fid]["severity"]}: {found[fid]["expert"]}' if fid in found else "-"
+        missing = [i["id"] for i in r.get("readiness") or [] if not i.get("present") and i["id"].endswith("2023")]
+        attention = [f'{f["id"]} ({f["severity"]})' for f in r["findings"] if f["severity"] in ("amber", "red")]
+        rows.append([label, r["verdict"]["severity"], ", ".join(missing) or "none", say("RO.DB.WINDOWS"),
+                     say("RO.DB.UEFICA2011"), ", ".join(attention) or "none"])
+    text = "\n".join("\t".join(r) for r in [head] + rows) + "\n"
+    out.write_text(text)
+    sys.stdout.write(text)
+    return 0
+
+
 def main(argv: list[str]) -> int:
     if not argv:
         raise SystemExit(__doc__)
@@ -127,6 +157,8 @@ def main(argv: list[str]) -> int:
         Path(args[2]).write_bytes(dualsign(Path(args[0]).read_bytes(), Path(args[1]).read_bytes()))
     elif cmd == "results" and len(args) == 2:
         return results(Path(args[0]), Path(args[1]))
+    elif cmd == "states" and len(args) == 2:
+        return states(Path(args[0]), Path(args[1]))
     else:
         raise SystemExit(__doc__)
     return 0

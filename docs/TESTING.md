@@ -101,15 +101,18 @@ Microsoft's real certificates are in KEK, db and dbx as each scenario says. We c
 | --- | --- | --- | --- |
 | `add-2023` | 2011 world | KEK += MS KEK 2023, db += the three 2023 CAs | signed by A |
 | `revoke-uefi-2011` | 2023 world | dbx += UEFI CA 2011 | signed by A |
+| `revoke-windows-pca-2011` | 2023 world | dbx += Windows PCA 2011 (the BlackLotus fix) | signed by A |
 | `add-duplicate` | 2023 world | db += UEFI CA 2011, already there: EDK2 drops it | signed by A |
 | `revoke-a-dual` | 2023 world | dbx += lab CA A | signed by A, then B |
 | `revoke-b-dual` | 2023 world | dbx += lab CA B | signed by A, then B |
 
 The two dual-signed rows are the H1 question in lab form: does an image with two signatures still start when the CA behind one of them is revoked? The EDK2 source says no, whichever signature it is.
 
-Result on 1 December 2026 (edk2-ovmf 202608, QEMU 11.1.3 without KVM, swtpm 0.10.2): every prediction was right. In the three scenarios that start, both predictions equal the VM's PCR 7 in all four banks (SHA-1, SHA-256, SHA-384, SHA-512), including the duplicate that OVMF dropped. Both dual-signed images were refused, as predicted ("OVMF: Secure boot image verification failed" in `vm/work/runs/revoke-*-dual-after/serial.log`). The `add-2023` end state also equals the host-built 2023 store byte for byte, so the firmware's own append and virt-fw-vars agree. This is OVMF only: other firmware may differ.
+Result on 1 December 2026 (edk2-ovmf 202608, QEMU 11.1.3 without KVM, swtpm 0.10.2): every prediction was right. In the four scenarios that start, both predictions equal the VM's PCR 7 in all four banks (SHA-1, SHA-256, SHA-384, SHA-512), including the duplicate that OVMF dropped. Both dual-signed images were refused, as predicted ("OVMF: Secure boot image verification failed" in `vm/work/runs/revoke-*-dual-after/serial.log`). The `add-2023` end state also equals the host-built 2023 store byte for byte, so the firmware's own append and virt-fw-vars agree. This is OVMF only: other firmware may differ.
 
-Every run makes new lab keys, so the PCR values in the table change from run to run; the yes/no columns are the result. A run replaces `vm/results.tsv` and `vm/work/`.
+Every run makes new lab keys, so the PCR values in the table change from run to run; the yes/no columns are the result. A run replaces `vm/results.tsv`, `vm/states.tsv` and `vm/work/`.
+
+**Objective 4** (`vm/states.tsv`): the same run analyses the VM's real boot in each rollover state of the table above. The 2011 world is amber with `RO.KEK2023` and `RO.DB.UEFICA2023`; the 2023 world is green; with Windows PCA 2011 revoked it stays green and `RO.DB.WINDOWS` names the certificate as revoked in dbx; with UEFI CA 2011 revoked, `RO.DB.UEFICA2011` says it is in db but revoked in dbx. All as expected.
 
 ## Demo checklist
 

@@ -70,6 +70,7 @@ lab dualsign "$W/kernel-a.efi" "$W/b.p7" "$W/kernel-ab.efi"
 lab esl "$W/kek-2023.esl" ms kek-2023
 lab esl "$W/db-2023.esl" ms windows-uefi-2023 uefi-ca-2023 option-rom-2023
 lab esl "$W/uefi-2011.esl" ms uefi-ca-2011
+lab esl "$W/windows-2011.esl" ms windows-pca-2011
 lab esl "$W/lab-a.esl" lab "$W/keys/a.der"
 lab esl "$W/lab-b.esl" lab "$W/keys/b.der"
 update() {   # update SCENARIO ORDER VAR GUID SIGNER ESL: one efivarfs write for the VM
@@ -82,6 +83,7 @@ update() {   # update SCENARIO ORDER VAR GUID SIGNER ESL: one efivarfs write for
 update add-2023 1 KEK "$GLOBAL" pk "$W/kek-2023.esl"
 update add-2023 2 db "$IMGDB" kek "$W/db-2023.esl"
 update revoke-uefi-2011 1 dbx "$IMGDB" kek "$W/uefi-2011.esl"
+update revoke-windows-pca-2011 1 dbx "$IMGDB" kek "$W/windows-2011.esl"
 update add-duplicate 1 db "$IMGDB" kek "$W/uefi-2011.esl"
 update revoke-a-dual 1 dbx "$IMGDB" kek "$W/lab-a.esl"
 update revoke-b-dual 1 dbx "$IMGDB" kek "$W/lab-b.esl"
@@ -165,7 +167,17 @@ scenario() {   # scenario NAME STORE IMAGE LABEL PREDICT-ARGS...
 }
 scenario add-2023 "$W/stores/2011.fd" "$W/kernel-a.efi" A --scenario add-2023
 scenario revoke-uefi-2011 "$W/stores/2023.fd" "$W/kernel-a.efi" A --scenario revoke-uefi-2011
+scenario revoke-windows-pca-2011 "$W/stores/2023.fd" "$W/kernel-a.efi" A --scenario revoke-windows-pca-2011
 scenario add-duplicate "$W/stores/2023.fd" "$W/kernel-a.efi" A --update "$W/add-duplicate-db.auth" --var db
 scenario revoke-a-dual "$W/stores/2023.fd" "$W/kernel-ab.efi" "A then B" --update "$W/revoke-a-dual-dbx.auth" --var dbx
 scenario revoke-b-dual "$W/stores/2023.fd" "$W/kernel-ab.efi" "A then B" --update "$W/revoke-b-dual-dbx.auth" --var dbx
 lab results "$W" vm/results.tsv
+
+# --- 8. objective 4: bcic's verdict on each rollover state, from the VM boots above ------------------
+mkdir -p "$W/states"
+for run in add-2023-before add-2023-after revoke-windows-pca-2011-after revoke-uefi-2011-after; do
+  if [ -d "$W/runs/$run/bundle" ]; then
+    bin/bcic analyse "$W/runs/$run/bundle" --json -o "$W/states/$run.json" || true
+  fi
+done
+lab states "$W" vm/states.tsv
