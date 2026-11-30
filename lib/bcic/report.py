@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 from bcic import __version__, bundle, certs
-from bcic.checks import measured, secureboot
+from bcic.checks import measured, rollover, secureboot
 from bcic.findings import Evidence, Finding, Texts, load_texts, make, verdict
 from bcic.model import Model, build
 
@@ -111,10 +111,13 @@ def analyse(path: str | Path, texts: Texts | None = None,
     m = build(b, knowledge)
     found += secureboot.check(m, texts)
     found += measured.check(m, texts)
+    found += rollover.check(m, texts)
     report["machine"] = _machine(m)
     report["verdict"] = verdict(found, texts)
     report["findings"] = [f.to_dict() for f in found]
     report["pcrs"] = _pcrs(m)
     report["inventory"] = _inventory(m)
+    if "KEK" in m.stores or "db" in m.stores:
+        report["readiness"] = rollover.readiness(m)
     report["knowledge"] = {"microsoft-certs.json": knowledge.generated}
     return report, EXIT[report["verdict"]["severity"]]

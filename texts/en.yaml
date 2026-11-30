@@ -235,3 +235,64 @@ COL.CHECKSUM:
   - Make a new capture and send it without opening or changing it.
   plain: 'Some files in the capture changed after it was made ({reason}). Results that use them may not describe this computer.'
   title: The capture was changed after it was made
+RO.KEK2023@present:
+  draft: true
+  fix: []
+  plain: This computer has Microsoft's 2023 key-exchange certificate, so it can accept future boot security updates.
+  title: Has the 2023 key-exchange certificate
+RO.DB.UEFICA2023@present:
+  draft: true
+  fix: []
+  plain: This computer trusts Microsoft's 2023 certificate for Linux boot loaders, so boot loaders signed after mid-2026 will start.
+  title: Has the 2023 certificate for Linux boot loaders
+RO.DB.UEFICA2011:
+  draft: true
+  fix: []
+  plain: This computer still trusts Microsoft's 2011 certificate, which current Linux boot loaders are signed with.
+  title: Still trusts the 2011 certificate for Linux boot loaders
+RO.DB.UEFICA2011@absent:
+  draft: true
+  fix: []
+  plain: This computer does not trust Microsoft's 2011 certificate. Boot loaders signed only with it will not start with Secure Boot on.
+  title: Does not trust the 2011 certificate for Linux boot loaders
+RO.DB.OPTIONROM2023:
+  draft: true
+  fix: []
+  plain: This computer trusts Microsoft's 2023 certificate for the firmware on add-in cards such as graphics and network cards.
+  title: Has the 2023 certificate for add-in cards
+RO.DB.OPTIONROM2023@absent:
+  draft: true
+  fix: []
+  plain: This computer does not have Microsoft's 2023 certificate for add-in card firmware. Cards with firmware signed only with it may not work at start-up.
+  title: Missing the 2023 certificate for add-in cards
+RO.DB.WINDOWS:
+  draft: true
+  fix: []
+  plain: 'Windows boot certificates on this computer: {present}. They matter only if you also start Windows.'
+  title: Windows boot certificates
+RO.BOOT.APPROVER@2023:
+  draft: true
+  fix: []
+  plain: When this computer started, the firmware checked your boot loader against one of Microsoft's 2023 certificates.
+  title: This boot was approved by a 2023 certificate
+RO.BOOT.APPROVER@own:
+  draft: true
+  fix: []
+  plain: When this computer started, the firmware checked your boot loader against a key that is not Microsoft's, such as your own or your laptop maker's. The Microsoft change does not affect it.
+  title: This boot was approved by your own key
+RO.BOOT.APPROVER@none:
+  draft: true
+  fix: []
+  plain: The firmware did not record which certificate approved your boot loader, usually because Secure Boot is off.
+  title: No approving certificate recorded
+RO.DBX@count:
+  draft: true
+  fix: []
+  plain: 'Your computer refuses {hashes} known-bad boot programs and {certs} withdrawn certificates.'
+  title: List of banned boot programs
+RO.NVRAM@low:
+  draft: true
+  fix:
+  - Before any Secure Boot update, check your laptop maker's support page for a firmware update that frees space.
+  plain: 'Only {percent}% of the firmware''s small storage area is free. A Secure Boot update may fail to install.'
+  title: Firmware storage is nearly full
