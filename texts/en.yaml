@@ -383,3 +383,15 @@ CA.TPM.ALGS:
   fix: []
   plain: The security chip supports {count} algorithms. None is designed to resist quantum computers yet; its hashing stays safe.
   title: What the security chip can do
+RO.SHIM.SIGNERS@2023:
+  draft: true
+  fix: []
+  plain: The first program your computer starts (shim) is signed with Microsoft's 2023 certificate, so it is ready for the change.
+  title: Your boot loader carries the 2023 signature
+RO.SHIM.SIGNERS@2011only:
+  draft: true
+  fix:
+  - Update your distribution's shim package; versions released since late 2025 carry the 2023 signature as well.
+  - Before you do, check that this computer has the 2023 certificate (see "Missing the 2023 certificate for Linux boot loaders").
+  plain: The first program your computer starts (shim) is signed only with Microsoft's 2011 certificate. Shims released after mid-2026 carry only the 2023 signature, so plan the update.
+  title: Your boot loader carries only the 2011 signature

@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 from bcic import __version__, agility, bundle, certs, witness
-from bcic.checks import encryption, measured, rollover, secureboot
+from bcic.checks import encryption, esp, measured, rollover, secureboot
 from bcic.findings import Evidence, Finding, Texts, load_texts, make, verdict
 from bcic.model import Model, build
 
@@ -123,6 +123,7 @@ def analyse(path: str | Path, texts: Texts | None = None,
     found += secureboot.check(m, texts)
     found += measured.check(m, texts)
     found += rollover.check(m, texts)
+    found += esp.check(m, texts)
     witnesses, found_w = witness.evaluate(m, texts, found)
     found += found_w
     w2 = next((w for w in witnesses if w.id == "W2"), None)
