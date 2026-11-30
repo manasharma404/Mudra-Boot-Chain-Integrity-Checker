@@ -24,23 +24,16 @@ with the owner's reference style (a picture of four status pills, kept outside t
   (submitted/info), pink-magenta (failed). Map onto bcic's `ok`, `warn`, `info`, `danger`, keeping
   the rule that status is never shown by colour alone.
 
-### The finger-choosing animation: keep it
+### No finger
 
-The home screen's signature moment is a finger pressing the centre glass key of the row, in the
-style of the owner's reference: a row of dark glass keys in a black void, the centre key lit
-electric blue from inside with a strong bloom, its neighbours lit only by spill, a real-looking
-finger touching the lit key from below, white headline and two pill buttons underneath. Replicate
-that look as closely as possible, with bcic's own logo on the lit key, never the reference's logo,
-text or footage (the reference is another company's marketing image).
-
-Build order from the design system's "3D, video and the finger" section still applies: live CSS keys
-first (done in `hero.html`), then the finger as a rendered intro clip, then real-time 3D only if
-WebGL runs well in pywebview.
+The owner dropped the finger on 30 November, after trying a CSS scanline version: there is no finger
+in the interface, no rendered intro clip and no 3D hand. Do not add one or propose one. The hero is
+the live glass key row as designed.
 
 ### Logo
 
 `theme/icons/logo-mudra-wordmark.svg`: the owner's "Mudra." wordmark, white on transparent,
-1822x1822 canvas. ("Mudra" is a hand gesture, which ties to the finger-press animation.)
+1822x1822 canvas.
 
 ### Decided on 30 November (after the /unslop audit)
 
@@ -57,13 +50,6 @@ WebGL runs well in pywebview.
 - **Direction (approved, minus the glow changes):** product: a Linux checker that says, plainly
   and in full detail, whether you can trust how your laptop started and whether it is ready for
   the 2026 Secure Boot change. Character: exact, calm, a little cinematic. World: a machine at
-  power-on, black glass keys, one lit indicator, instrument readouts. Moments: the finger pressing
-  the lit key (hero); the PCR replay as a register readout, matching rows joined by a light line.
+  power-on, black glass keys, one lit indicator, instrument readouts. Moments: the lit key row
+  (hero); the PCR replay as a register readout, matching rows joined by a light line.
   Signature: light means trust.
-- **Finger (decided later on 30 November, replaces the rendered clip):** drawn in CSS as a hand of
-  screen-horizontal scanlines, like an old TV, in the Glasslight blues (`finger.css`, `finger.js`).
-  It appears only while the pointer is close to a key or a hero button: powers on like a CRT,
-  unfolds out of a fist joint by joint with an exaggerated overshoot, follows with spring physics
-  (the hand leans against its motion), presses the button it is over, tears and flickers at random,
-  and folds and collapses to a line when the pointer leaves. Off on touch screens and with reduced
-  motion. `FINGER.md` (a rendered intro clip) is optional now.

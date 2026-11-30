@@ -268,18 +268,6 @@
       if (n >= 0) go(n);
     });
     window.addEventListener("resize", function () { light(current); });
-    intro(reduce);
-  }
-
-  function intro(reduce) {
-    var v = document.getElementById("intro");
-    if (!v) return;
-    function done() { v.style.opacity = "0"; setTimeout(function () { v.remove(); }, 650); }
-    if (reduce || !v.getAttribute("src")) { v.remove(); return; }
-    v.addEventListener("error", function () { v.remove(); });
-    v.addEventListener("ended", done);
-    v.addEventListener("canplay", function () { v.hidden = false; v.play().catch(done); }, { once: true });
-    setTimeout(function () { if (document.body.contains(v) && v.hidden) v.remove(); }, 1500);
   }
 
   // ?report-only hides the hero: for printing and for screenshots of a view.
