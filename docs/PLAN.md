@@ -36,6 +36,8 @@ Share the code through a private GitHub repository so the teammate can `git pull
 
 ## Demo script (8 minutes)
 
+The full runbook, with exact commands and an "if this breaks" table, is `docs/DEMO.md`.
+
 1. Plain view on the teammate's laptop: one verdict, what it means, what to do.
 2. Expert view: the replay table, then the witness panel; explain why two sources beat one.
 3. "What if we install the 2023 update?": predicted PCR 7, the LUKS warning, then the VM where the update was really applied and PCR 7 matched.
