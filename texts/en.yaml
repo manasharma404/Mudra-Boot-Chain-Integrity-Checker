@@ -6,7 +6,7 @@ CA.BANKS:
   title: Security chip uses SHA-1 and SHA-256
 CA.KEYS:
   fix: []
-  plain: All of Microsoft's certificates, old and new, use RSA-2048. NIST's draft plan (IR 8547) deprecates
+  plain: All of Microsoft's certificates, old and new, use RSA-2048. NIST's plan (IR 8547, final October 2026) deprecates
     RSA-2048 after 2030 and disallows it after 2035, but the 2023 certificates stay valid until 2038.
   title: Every key is RSA-2048, including the new ones
 COL.MISSING:
@@ -362,3 +362,24 @@ W4.ESP@notfound:
   fix: []
   plain: The programs the firmware ran at start-up are not on the boot partition bcic copied, so it could not compare them. Some are built into the firmware.
   title: Boot programs not found on disk
+CA.BANKS@nosha1:
+  draft: true
+  fix: []
+  plain: 'The security chip records start-up only with modern hash formats ({banks}). None of them is obsolete.'
+  title: Security chip uses modern hashes only
+CA.BANKS@sha1only:
+  draft: true
+  fix:
+  - Check your firmware settings or your laptop maker's support page for a way to enable the SHA-256 bank; read docs/SAFETY.md first, because it changes the security chip's set-up.
+  plain: The security chip records start-up only with SHA-1, a hash that is no longer considered safe.
+  title: Security chip uses only SHA-1
+CA.KEYS@mixed:
+  draft: true
+  fix: []
+  plain: 'Your Secure Boot keys are {summary}. Like all of today''s keys they rely on maths a large quantum computer could break: NIST plans to phase them out after {deprecated} and forbid them after {disallowed}.'
+  title: Secure Boot keys will need replacing for the quantum era
+CA.TPM.ALGS:
+  draft: true
+  fix: []
+  plain: The security chip supports {count} algorithms. None is designed to resist quantum computers yet; its hashing stays safe.
+  title: What the security chip can do

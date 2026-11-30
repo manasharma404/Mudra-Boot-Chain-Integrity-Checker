@@ -1,0 +1,16 @@
+{
+  "_about": "NIST IR 8547, Transition to Post-Quantum Cryptography Standards: the dates bcic's crypto-agility report (H6) maps keys onto. Checked 2026-11-30 from secondary sources; NIST's own text was not reachable from the build machine. Verify against the published IR 8547 before quoting in the viva.",
+  "generated": "2026-11-30",
+  "document": "NIST IR 8547 (final)",
+  "status": "final, published 2026-10-27 according to secondary sources; the initial public draft was November 2024",
+  "deprecated_after": "2030",
+  "disallowed_after": "2035",
+  "rule": "Quantum-vulnerable public-key algorithms (RSA, ECDSA, EdDSA, DH, ECDH) are deprecated after 2030 at every approved strength (the 2024 draft deprecated only 112-bit strengths such as RSA-2048) and disallowed after 2035. Deprecated means still usable with a risk assessment by the data owner.",
+  "quantum_vulnerable": ["RSA", "EC", "Ed25519", "Ed448", "DSA"],
+  "post_quantum_signatures": ["ML-DSA (FIPS 204)", "SLH-DSA (FIPS 205)", "LMS and XMSS (SP 800-208)"],
+  "sources": [
+    "https://labs.cloudsecurityalliance.org/research/csa-research-note-nist-ir8547-pqc-transition-20261030-csa-st/",
+    "https://quantumcomputingreport.com/nist-releases-final-ir-8547-establishing-definitive-post-quantum-cryptography-transition-timeline-and-deprecation-schedules/",
+    "https://postquantum.com/security-pqc/nist-ir-8547-final/"
+  ]
+}
