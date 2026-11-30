@@ -296,3 +296,46 @@ RO.NVRAM@low:
   - Before any Secure Boot update, check your laptop maker's support page for a firmware update that frees space.
   plain: 'Only {percent}% of the firmware''s small storage area is free. A Secure Boot update may fail to install.'
   title: Firmware storage is nearly full
+W1.SECUREBOOT@partial:
+  draft: true
+  fix: []
+  plain: The sources bcic could read all say Secure Boot was on when this computer started.
+  title: Sources agree Secure Boot was on
+W1.SECUREBOOT@off:
+  draft: true
+  fix: []
+  plain: The firmware setting and the start-up record agree that Secure Boot was off when this computer started.
+  title: Sources agree Secure Boot was off
+W1.SECUREBOOT@disagree:
+  draft: true
+  fix:
+  - Restart and check again. If the sources still disagree, treat this computer as untrusted until you know why.
+  plain: The firmware setting, the security chip's record and the Linux kernel do not agree on whether Secure Boot was on. Something changed the setting or the record.
+  title: Sources disagree about Secure Boot
+W2.POLICY@changed:
+  draft: true
+  fix:
+  - If you did not just install a Secure Boot update, find out who changed the keys.
+  - If your disk unlocks with the security chip, have its recovery key ready for the next start.
+  plain: The key databases are different from what the firmware recorded when this computer started. The next start will be measured differently.
+  title: Secure Boot keys changed since start-up
+W5.MOK@agree:
+  draft: true
+  fix: []
+  plain: The extra keys your boot loader trusts are the same as when this computer started.
+  title: Machine Owner Keys unchanged since start-up
+W6.SBAT@agree:
+  draft: true
+  fix: []
+  plain: The boot loader revocation level is the same as when this computer started.
+  title: Revocation level unchanged since start-up
+W8.FWUPD:
+  draft: true
+  fix: []
+  plain: 'bcic and fwupd (the firmware updater) reach different answers on: {items}. The expert view shows both.'
+  title: bcic and fwupd disagree
+MB.QUIRK:
+  draft: true
+  fix: []
+  plain: The firmware records start-up slightly differently from the standard. This is harmless, but bcic notes it.
+  title: Firmware quirk

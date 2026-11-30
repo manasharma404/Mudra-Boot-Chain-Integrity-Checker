@@ -76,7 +76,9 @@ def test_fixture_bundle_report_validates_and_is_worded(tmp_path: Path, log: Path
 
 
 def test_verdict_is_worst_non_info(tmp_path: Path) -> None:
-    files = fixture_files()
+    # A log from a machine that booted with Secure Boot off, and the variable agrees (W1).
+    # (Variable off but log on would be a red W1 disagreement instead.)
+    files = fixture_files("event-arch-linux.bin")
     files[SECUREBOOT] = efivar_file(b"\x00", 6)
     report, code = run(tmp_path, files)
     assert report["verdict"]["severity"] == "amber" and code == 1

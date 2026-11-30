@@ -6,7 +6,7 @@ import datetime as dt
 import re
 from pathlib import Path
 
-from bcic import __version__, bundle, certs
+from bcic import __version__, bundle, certs, witness
 from bcic.checks import measured, rollover, secureboot
 from bcic.findings import Evidence, Finding, Texts, load_texts, make, verdict
 from bcic.model import Model, build
@@ -112,10 +112,13 @@ def analyse(path: str | Path, texts: Texts | None = None,
     found += secureboot.check(m, texts)
     found += measured.check(m, texts)
     found += rollover.check(m, texts)
+    witnesses, found_w = witness.evaluate(m, texts, found)
+    found += found_w
     report["machine"] = _machine(m)
     report["verdict"] = verdict(found, texts)
     report["findings"] = [f.to_dict() for f in found]
     report["pcrs"] = _pcrs(m)
+    report["witnesses"] = [w.to_dict() for w in witnesses]
     report["inventory"] = _inventory(m)
     if "KEK" in m.stores or "db" in m.stores:
         report["readiness"] = rollover.readiness(m)
