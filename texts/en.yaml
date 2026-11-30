@@ -155,3 +155,83 @@ W6.SBAT:
   plain: The boot loader revocation level was updated after this computer started. It takes effect at
     the next start.
   title: Revocation level changed since start-up
+
+# --- Drafts for the owner to rewrite (draft: true) ------------------------------------------------
+# "ID@variant" is the wording for another outcome of the same check; without it the app shows
+# "wording pending" rather than the base text, which describes a different outcome.
+VERDICT@green:
+  draft: true
+  fix: []
+  plain: Your computer started securely and nothing needs your attention.
+  title: Started securely
+VERDICT@amber:
+  draft: true
+  fix: []
+  plain: Your computer works today, but something below needs your attention.
+  title: Secure today, needs attention
+VERDICT@red:
+  draft: true
+  fix: []
+  plain: Something about how this computer started is wrong now. Read the problems below first.
+  title: Something is wrong
+VERDICT@unreadable:
+  draft: true
+  fix: []
+  plain: bcic could not read the evidence it was given, so it cannot say how this computer started.
+  title: Could not check this computer
+SB.STATE@off:
+  draft: true
+  fix:
+  - Turn on Secure Boot in your firmware settings only after checking that your boot loader is signed; read your distribution's guide first.
+  plain: Your computer starts any program, signed or not. Malware that replaces your boot loader would not be stopped.
+  title: Secure Boot is off
+SB.STATE@setup:
+  draft: true
+  fix:
+  - Enrol your keys or restore the factory keys in the firmware settings, which ends Setup Mode.
+  plain: Your firmware is in Setup Mode, so any program running on this computer can install its own Secure Boot keys.
+  title: Secure Boot keys can be changed by anyone
+SB.STATE@unknown:
+  draft: true
+  fix: []
+  plain: bcic could not read whether Secure Boot is on.
+  title: Secure Boot state unknown
+SB.PK.OWNER@custom:
+  draft: true
+  fix: []
+  plain: 'The top-level key (Platform Key) is not the one this laptop shipped with: it was replaced, usually by you or an administrator (for example with sbctl). Its name is "{subject}".'
+  title: You control your Secure Boot keys
+MB.LOG@missing:
+  draft: true
+  fix:
+  - Check that the capture ran with sudo and that this computer has a TPM turned on in the firmware settings.
+  plain: The record of what this computer ran while starting could not be read, so bcic cannot check it.
+  title: The boot record is missing
+MB.REPLAY@mismatch:
+  draft: true
+  fix:
+  - Capture again after a fresh restart; if it still differs, keep both captures and report it.
+  plain: Re-adding the record's entries does not give the values the security chip (TPM) holds, so the record is incomplete or was altered.
+  title: The boot record does not match the security chip
+MB.REPLAY@nopcrs:
+  draft: true
+  fix: []
+  plain: bcic could not read the security chip's values, so the boot record was not checked against them.
+  title: The boot record was not checked
+COL.BUNDLE:
+  draft: true
+  fix:
+  - Make a new capture with tools/quick-capture.sh and send the .tar.gz file unchanged.
+  plain: 'This is not a capture bcic can read: {reason}.'
+  title: The capture could not be read
+COL.BUNDLE@skipped:
+  draft: true
+  fix: []
+  plain: Some parts of the capture were skipped because they were links or pointed outside it. Checks that need them were skipped.
+  title: Parts of the capture were skipped
+COL.CHECKSUM:
+  draft: true
+  fix:
+  - Make a new capture and send it without opening or changing it.
+  plain: 'Some files in the capture changed after it was made ({reason}). Results that use them may not describe this computer.'
+  title: The capture was changed after it was made

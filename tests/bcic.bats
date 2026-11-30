@@ -24,6 +24,17 @@ setup() {
   [[ "$output" == *"block B7"* ]]
 }
 
+@test "analyse on a path that does not exist exits 3 and still prints a verdict" {
+  run "$BCIC" analyse "$BATS_TEST_TMPDIR/no-such-bundle"
+  [ "$status" -eq 3 ]
+  [[ "$output" == *"Could not check this computer"* ]]
+}
+
+@test "analyse without a bundle is a usage error" {
+  run "$BCIC" analyse
+  [ "$status" -eq 64 ]
+}
+
 @test "works when called through a symlink" {
   ln -s "$BCIC" "$BATS_TEST_TMPDIR/bcic"
   run "$BATS_TEST_TMPDIR/bcic" --help

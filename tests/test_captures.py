@@ -43,6 +43,21 @@ def test_capture_replays_to_its_tpm(path: Path) -> None:
 
 
 @pytest.mark.parametrize("path", FOUND, ids=lambda p: p.name)
+def test_capture_report_validates(path: Path) -> None:
+    import json
+
+    import jsonschema
+
+    from bcic.report import analyse
+    report, code = analyse(path)
+    schema = json.loads((CAPTURES.parent / "schema" / "report.schema.json").read_text(encoding="utf-8"))
+    jsonschema.validate(report, schema)
+    assert code in (0, 1, 2)
+    ids = {f["id"]: f["severity"] for f in report["findings"]}
+    assert ids.get("MB.REPLAY") == "green"
+
+
+@pytest.mark.parametrize("path", FOUND, ids=lambda p: p.name)
 def test_capture_signature_databases_parse(path: Path) -> None:
     b = bundle.load(path)
     for name in ("PK", "KEK", "db", "dbx"):

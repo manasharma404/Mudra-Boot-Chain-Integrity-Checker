@@ -36,6 +36,22 @@ def fixture_files(log: str = "event-moklisttrusted.bin") -> dict[str, bytes]:
     return files
 
 
+X509_GUID = bytes.fromhex("a159c0a5e494a74a87b5ab155c2bf072")   # a5c059a1-94e4-4aa7-..., bytes_le
+GLOBAL = "8be4df61-93ca-11d2-aa0d-00e098032b8c"
+
+
+def esl_x509(der: bytes, owner: bytes = bytes(16)) -> bytes:
+    """One EFI_SIGNATURE_LIST holding one X.509 certificate."""
+    import struct
+    size = 28 + 16 + len(der)
+    return X509_GUID + struct.pack("<III", size, 0, 16 + len(der)) + owner + der
+
+
+def efivar_file(data: bytes, attrs: int = 0x27) -> bytes:
+    import struct
+    return struct.pack("<I", attrs) + data
+
+
 def manifest(**over) -> bytes:
     m = {"format": "bcic-bundle", "version": 1, "created_utc": "2026-11-30T11:19:53Z",
          "tool": "test", "boot_id": "test", "kernel": "6.0", "redacted": False, "efi": True, "tpm": True}

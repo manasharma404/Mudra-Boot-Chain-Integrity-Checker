@@ -59,6 +59,34 @@ def help_text() -> str:
     return "\n".join(lines)
 
 
+def analyse_cmd(args: list[str]) -> int:
+    """bcic analyse BUNDLE [--plain|--expert|--json] [-o FILE]"""
+    import argparse
+
+    from bcic.report import analyse
+    from bcic.views import expert, json, plain
+
+    p = argparse.ArgumentParser(prog="bcic analyse", description="Analyse a bundle or a quick-capture tarball.")
+    p.add_argument("bundle")
+    view = p.add_mutually_exclusive_group()
+    view.add_argument("--plain", dest="view", action="store_const", const="plain")
+    view.add_argument("--expert", dest="view", action="store_const", const="expert")
+    view.add_argument("--json", dest="view", action="store_const", const="json")
+    p.add_argument("-o", dest="output", help="write to FILE instead of the terminal")
+    try:
+        opts = p.parse_args(args)
+    except SystemExit as exc:
+        return EXIT_GREEN if exc.code == 0 else EXIT_USAGE
+    report, code = analyse(opts.bundle)
+    text = {"plain": plain, "expert": expert, "json": json}[opts.view or "plain"].render(report)
+    if opts.output:
+        with open(opts.output, "w", encoding="utf-8") as fh:
+            fh.write(text)
+    else:
+        sys.stdout.write(text)
+    return code
+
+
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     if not args or args[0] in ("-h", "--help", "help"):
@@ -66,6 +94,8 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_GREEN if args else EXIT_USAGE
 
     name = args[0]
+    if name == "analyse":
+        return analyse_cmd(args[1:])
     for usage, _root, _what, block in COMMANDS:
         if usage.split()[0] == name:
             print(f"bcic {name}: not built yet (block {block} in docs/PLAN.md).", file=sys.stderr)
