@@ -230,6 +230,7 @@ cat > "$OUT/manifest.json" <<EOF
   "tpm": $tpm
 }
 EOF
+# shellcheck disable=SC2094  # find skips SHA256SUMS by name, so the file is never read while written
 ( cd "$OUT" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS )
 
 tar -C "$WORK" -czf "$DEST/$NAME.tar.gz" "$NAME" || { echo "Could not write $DEST/$NAME.tar.gz" >&2; exit 1; }

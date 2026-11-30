@@ -1,0 +1,11 @@
+# Everything runs on Linux: keep LF line endings even when checked out on Windows,
+# or bash scripts break with "$'\r': command not found".
+* text=auto eol=lf
+
+# Raw firmware, TPM and certificate data: never convert, never diff as text.
+*.bin    binary
+*.esl    binary
+*.der    binary
+*.fd     binary
+*.efi    binary
+*.tar.gz binary

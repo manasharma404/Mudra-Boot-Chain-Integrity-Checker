@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# bcic: run the Python package in lib/ without installing it.
+# Usage: bin/bcic --help
+set -euo pipefail
+
+here=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")" && pwd)
+export PYTHONPATH="$here/../lib${PYTHONPATH:+:$PYTHONPATH}"
+exec python3 -m bcic "$@"

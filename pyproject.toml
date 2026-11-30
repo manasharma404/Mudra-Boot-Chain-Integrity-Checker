@@ -1,0 +1,15 @@
+[project]
+name = "bcic"
+version = "0.0.0"
+description = "Boot Chain Integrity Checker: read-only Secure Boot and measured-boot analyser for Linux"
+requires-python = ">=3.11"
+dependencies = ["cryptography", "pyyaml"]
+
+[project.optional-dependencies]
+app = ["pywebview"]
+test = ["pytest>=7", "hypothesis", "jsonschema"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["lib"]
+addopts = "-ra"

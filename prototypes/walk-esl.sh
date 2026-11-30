@@ -2,6 +2,7 @@
 # Walk the EFI_SIGNATURE_LISTs in a UEFI variable file (efivarfs format).
 f="$1"
 u32()  { od -An -t u4 -j "$1" -N 4 "$f" | tr -d ' '; }
+# shellcheck disable=SC2207  # od prints hex bytes only: word splitting is intended, no glob risk
 guid() { local b; b=($(od -An -t x1 -j "$1" -N 16 "$f"))
   echo "${b[3]}${b[2]}${b[1]}${b[0]}-${b[5]}${b[4]}-${b[7]}${b[6]}-${b[8]}${b[9]}-${b[10]}${b[11]}${b[12]}${b[13]}${b[14]}${b[15]}"; }
 kind() { case "$1" in
