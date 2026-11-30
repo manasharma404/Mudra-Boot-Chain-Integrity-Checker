@@ -63,12 +63,17 @@ def check(m: Model, texts: Texts) -> list[Finding]:
                         variant="present", evidence=ev, refs=REFS) if "uefi-ca-2023" in db else
                    make("RO.DB.UEFICA2023", "amber", CAT, texts,
                         "Microsoft UEFI CA 2023 is not in db (or is revoked in dbx).", evidence=ev, refs=REFS))
+        listed = {c.known_id for _, c in m.stores["db"].certs if c.known_id}   # in db, revoked or not
+
+        def where(cid: str) -> str:
+            return "in db" if cid in db else ("in db but revoked in dbx" if cid in listed else "not in db")
         for fid, cid, what in (("RO.DB.UEFICA2011", "uefi-ca-2011", "Microsoft Corporation UEFI CA 2011"),
                                ("RO.DB.OPTIONROM2023", "option-rom-2023", "Microsoft Option ROM UEFI CA 2023")):
             present = cid in db
-            out.append(make(fid, "info", CAT, texts, f"{what} is {'in' if present else 'not in'} db.",
+            out.append(make(fid, "info", CAT, texts, f"{what} is {where(cid)}.",
                             variant=None if present else "absent", evidence=ev, refs=REFS))
-        win = [w for w in ("windows-pca-2011", "windows-uefi-2023") if w in db]
+        win = [w if w in db else f"{w} (revoked in dbx)"
+               for w in ("windows-pca-2011", "windows-uefi-2023") if w in listed]
         out.append(make("RO.DB.WINDOWS", "info", CAT, texts,
                         f"Windows certificates in db: {', '.join(win) or 'none'}.",
                         params={"present": win}, evidence=ev, refs=REFS))

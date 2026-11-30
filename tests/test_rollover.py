@@ -105,6 +105,19 @@ def test_2011_only_machine_is_amber(tmp_path: Path) -> None:
     assert {r["id"]: r.get("finding") for r in report["readiness"]}["kek-2023"] == "RO.KEK2023"
 
 
+def test_a_certificate_revoked_in_dbx_is_named_as_revoked(tmp_path: Path) -> None:
+    # Objective 4, "revoked" state (the BlackLotus fix): Windows PCA 2011 stays in db but dbx revokes
+    # it. Found by the VM states table: the finding used to say it was not in db at all.
+    files = stores(["kek-2011", "kek-2023"], ["windows-pca-2011", "uefi-ca-2011", "windows-uefi-2023",
+                                              "uefi-ca-2023", "option-rom-2023"])
+    files[DB.replace("db-", "dbx-")] = efivar_file(esl_x509(der("windows-pca-2011"), MS_OWNER)
+                                                   + esl_x509(der("uefi-ca-2011"), MS_OWNER))
+    ids = by_id(run(tmp_path, files)[0])
+    assert "windows-pca-2011 (revoked in dbx), windows-uefi-2023" in ids["RO.DB.WINDOWS"]["plain"]
+    assert "in db but revoked in dbx" in ids["RO.DB.UEFICA2011"]["expert"]
+    assert ids["RO.KEK2023"]["severity"] == "green"
+
+
 def test_migrated_machine_is_green(tmp_path: Path) -> None:
     report, _ = run(tmp_path, stores(["kek-2011", "kek-2023"],
                                      ["windows-pca-2011", "uefi-ca-2011", "windows-uefi-2023",
