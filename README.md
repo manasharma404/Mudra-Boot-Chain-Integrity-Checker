@@ -30,6 +30,7 @@ Firmware does not check expiry dates, so nothing breaks on the day. What changes
   | W5, W6 | Machine Owner Keys and the SBAT level are unchanged | variables now, measured values |
   | W8 | overall posture | bcic's findings, fwupd's security attributes |
 
+- **Every measurement, listed.** The expert view lists each event the firmware recorded in PCRs 0 to 7, in order: firmware code, Secure Boot variables, boot programs, the certificate that approved each one.
 - **Rollover readiness.** Which of Microsoft's 2011 and 2023 certificates are present, which certificate approved this start, how current the revocation list (dbx) and SBAT level are.
 - **What-if predictor.** `bcic predict` applies an update to a copy of this machine's records the way EDK2 firmware does. It then tells you three things: the new PCR 7, whether every boot program would still be accepted, and whether a TPM-unlocked disk will ask for its recovery key.
 - **History and drift.** Every start is recorded in a hash chain: editing, deleting or reordering a record breaks it. `bcic history diff` explains what changed between two starts (firmware update, new kernel, changed boot menu, updated key lists).

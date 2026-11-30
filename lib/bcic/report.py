@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import re
+import struct
 from pathlib import Path
 
 from bcic import __version__, agility, bundle, certs, witness
@@ -113,6 +114,70 @@ def _pcrs(m: Model) -> list[dict]:
             row["note"] = note
         rows.append(row)
     return rows
+
+
+def _printable(data: bytes) -> str:
+    """Readable text in event data (ASCII or UTF-16LE), or "" when it is binary."""
+    for enc in ("utf-16-le", "ascii") if len(data) > 1 and data[1:2] == b"\0" else ("ascii",):
+        try:
+            text = data.decode(enc).replace("\0", " ").strip()
+        except UnicodeDecodeError:
+            continue
+        if text and all(c.isprintable() and ord(c) < 128 for c in text):   # binary rarely decodes to plain ASCII
+            return text[:120]
+    return ""
+
+
+def _n(count: int, word: str) -> str:
+    return f"{count} {word}" if count == 1 else f"{count} {word}s"
+
+
+def _describe(e) -> str:
+    """One line on what an event recorded: decoded data first, then the common PCR 0/1 layouts
+    (TCG PC Client Platform Firmware Profile), then readable text, else the size of the data."""
+    d, data = e.decoded or {}, e.data or b""
+    if e.type in (0x80000008, 0x1) and len(data) == 16:   # PLATFORM_FIRMWARE_BLOB, or a POST code holding one
+        base, length = struct.unpack("<QQ", data)
+        return f"firmware code at 0x{base:x}, {_n(length, 'byte')}"
+    if e.type == 0x8000000A and data and len(data) >= 1 + data[0] + 16:   # ..._BLOB2: description, base, length
+        n = data[0]
+        base, length = struct.unpack_from("<QQ", data, 1 + n)
+        return f"firmware code {_printable(data[1:1 + n]) or '(unnamed)'} at 0x{base:x}, {_n(length, 'byte')}"
+    if e.type in (0x80000009, 0x8000000B) and len(data) >= 8:   # EV_EFI_HANDOFF_TABLES(2): count first
+        return _n(struct.unpack_from("<Q", data)[0], "firmware table") + " handed to the operating system"
+    if "variable_name" in d:
+        size = _n(len(d.get("variable_data") or b""), "byte")
+        if e.type == 0x800000E0:                           # EV_EFI_VARIABLE_AUTHORITY
+            return f"approved by an entry in {d['variable_name']} ({size})"
+        return f"variable {d['variable_name']} ({size})"
+    if d.get("firmware_volume"):
+        return "program built into the firmware"
+    if d.get("file_path"):
+        return f"program {d['file_path']}"
+    if "text" in d:                                  # action strings and boot-loader lines; may hold NULs
+        return "".join(c if c.isprintable() else " " for c in str(d["text"])).strip()[:200]
+    for key, label in (("separator", "separator "), ("startup_locality", "start-up locality ")):
+        if key in d:
+            return f"{label}{d[key]}"
+    if d.get("device_path"):
+        return f"program at {d['device_path']}"
+    if e.type == 0x3:                                      # EV_NO_ACTION: information only, never extended
+        return "log header (not added to the PCR)" if e.index == 0 else "information only (not added to the PCR)"
+    text = _printable(data)
+    if e.type == 0x8:                                      # EV_S_CRTM_VERSION: often an empty UTF-16 string
+        return f"CRTM version {text}" if text else "CRTM version (empty)"
+    if text:
+        return text
+    return f"{_n(len(data), 'byte')} of data" if data else ""
+
+
+def _events(m: Model) -> list[dict]:
+    """Objective 1: every event the firmware recorded in PCRs 0 to 7, in log order."""
+    if m.log is None:
+        return []
+    return [{"index": e.index, "pcr": e.pcr, "type": e.type_name,
+             "digests": {bank: d.hex() for bank, d in e.digests.items()},
+             "description": _describe(e)} for e in m.log.events if 0 <= e.pcr <= 7]
 
 
 def _source(b: bundle.Bundle) -> dict:
@@ -277,6 +342,7 @@ def analyse(path: str | Path, texts: Texts | None = None,
     report["verdict"] = verdict(found, texts)
     report["findings"] = [f.to_dict() for f in found]
     report["pcrs"] = _pcrs(m)
+    report["events"] = _events(m)
     report["witnesses"] = [w.to_dict() for w in witnesses]
     report["inventory"] = _inventory(m)
     if "KEK" in m.stores or "db" in m.stores:

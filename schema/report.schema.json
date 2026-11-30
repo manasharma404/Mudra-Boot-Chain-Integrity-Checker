@@ -263,6 +263,21 @@
         }
       }
     },
+    "events": {
+      "description": "Every event the firmware recorded in PCRs 0 to 7, in log order (objective 1)",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["index", "pcr", "type"],
+        "properties": {
+          "index": {"type": "integer"},
+          "pcr": {"type": "integer"},
+          "type": {"type": "string"},
+          "digests": {"type": "object", "additionalProperties": {"type": "string"}},
+          "description": {"type": "string"}
+        }
+      }
+    },
     "pcrs": {
       "type": "array",
       "items": {

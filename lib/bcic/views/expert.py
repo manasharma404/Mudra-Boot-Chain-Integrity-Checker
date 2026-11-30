@@ -1,4 +1,5 @@
-"""Expert view: every finding's facts and evidence, the PCR replay table, the key stores."""
+"""Expert view: every finding's facts and evidence, the PCR replay table, the event log for
+PCRs 0 to 7, the key stores."""
 
 from __future__ import annotations
 
@@ -33,6 +34,14 @@ def render(report: dict) -> str:
             out.append(f"  {r['bank']:<7} PCR {r['index']:>2}  {r['status']:<11} tpm    {r['actual']}{note}")
             if r.get("replayed") and r["replayed"] != r["actual"]:
                 out.append(f"  {'':<7} {'':<6}  {'':<11} replay {r['replayed']}")
+
+    if report.get("events"):
+        out += ["", "EVENT LOG, PCRs 0-7 (what the firmware measured, in order; digest in the first bank)"]
+        for e in report["events"]:
+            bank, digest = next(iter(sorted((e.get("digests") or {}).items())), ("", ""))
+            out.append(f"  #{e['index']:<4} PCR {e['pcr']}  {e['type']:<36} {e.get('description', '')}")
+            if digest:
+                out.append(f"  {'':<14}{bank} {digest}")
 
     inv = report.get("inventory") or {}
     if inv:

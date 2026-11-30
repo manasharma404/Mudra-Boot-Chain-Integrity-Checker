@@ -196,3 +196,16 @@ def test_cli_analyse(tmp_path: Path) -> None:
     bad = subprocess.run([sys.executable, "-m", "bcic", "analyse"], capture_output=True, text=True,
                          env=env, timeout=60)
     assert bad.returncode == 64
+
+
+def test_every_event_in_pcrs_0_to_7_is_listed(tmp_path: Path) -> None:
+    # Approved objective 1: report every event in PCRs 0 to 7. Oracle: our parser on the same log.
+    from bcic.parsers.eventlog import parse
+    files = fixture_files()
+    report, _ = analyse(write_dir(tmp_path / "b", complete(files)))
+    log = parse(files["eventlog/binary_bios_measurements"])
+    want = [(e.index, e.pcr, e.type_name) for e in log.events if e.pcr <= 7]
+    assert [(e["index"], e["pcr"], e["type"]) for e in report["events"]] == want and want
+    assert any(e["description"].startswith("variable SecureBoot") for e in report["events"])
+    text = expert.render(report)
+    assert "EVENT LOG, PCRs 0-7" in text and text.count("\n  #") == len(want)
