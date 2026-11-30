@@ -1,6 +1,6 @@
 [project]
 name = "bcic"
-version = "0.0.0"
+version = "1.0.0"
 description = "Boot Chain Integrity Checker: read-only Secure Boot and measured-boot analyser for Linux"
 requires-python = ">=3.11"
 dependencies = ["cryptography", "pyyaml"]

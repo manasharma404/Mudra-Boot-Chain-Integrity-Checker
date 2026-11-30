@@ -14,7 +14,7 @@ umask 022
 export LC_ALL=C
 export TPM2TOOLS_TCTI="${TPM2TOOLS_TCTI:-device:/dev/tpmrm0}"
 
-VERSION="0.1.0"
+VERSION="1.0.0"
 OUT="${1:-}"
 REDACT=0
 [ "${2:-}" = "--redact" ] && REDACT=1
