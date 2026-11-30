@@ -288,7 +288,7 @@ RO.BOOT.APPROVER@none:
 RO.DBX@count:
   draft: true
   fix: []
-  plain: 'Your computer refuses {hashes} known-bad boot programs and {certs} withdrawn certificates.'
+  plain: 'Known-bad boot programs your computer refuses: {hashes}. Withdrawn certificates it refuses: {certs}.'
   title: List of banned boot programs
 RO.NVRAM@low:
   draft: true

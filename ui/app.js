@@ -1,0 +1,262 @@
+/* Mudra report page. Renders window.BCIC_REPORT (schema/report.schema.json); computes nothing.
+   Text goes in with textContent only. The key-row light and tilt are the theme's hero script. */
+(function () {
+  "use strict";
+
+  var MODES = ["history", "plain", "verdict", "expert", "whatif"];
+  var ORDER = { red: 0, amber: 1, green: 2, info: 3 };
+  var WORD = { green: "Secure", amber: "Needs attention", red: "Problem", info: "Info" };
+  var ICON = {   // the theme's status glyphs (theme/icons/status-*.svg)
+    green: '<circle cx="12" cy="12" r="8.5"/><path d="m8.4 12.3 2.4 2.4 4.8-5.2"/>',
+    amber: '<path d="M12 4 21 19.5H3L12 4Z"/><path d="M12 10v4.2M12 17h.01"/>',
+    red: '<path d="M8.5 3.5h7l5 5v7l-5 5h-7l-5-5v-7l5-5Z"/><path d="m9.3 9.3 5.4 5.4M14.7 9.3l-5.4 5.4"/>',
+    info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/>'
+  };
+
+  // ---------- tiny DOM helpers ----------
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === "text") n.textContent = attrs[k];
+      else if (k === "class") n.className = attrs[k];
+      else n.setAttribute(k, attrs[k]);
+    });
+    (kids || []).forEach(function (c) { if (c) n.appendChild(c); });
+    return n;
+  }
+  function icon(sev) {
+    var s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("viewBox", "0 0 24 24");
+    s.setAttribute("aria-hidden", "true");
+    s.innerHTML = ICON[sev] || ICON.info;   // constant markup from this file, never report text
+    return s;
+  }
+  function tag(sev, word, small) {
+    return el("span", { "class": "tag" + (small ? " tag--sm" : ""), "data-sev": sev }, [icon(sev), el("span", { text: word || WORD[sev] })]);
+  }
+  function short(hex) { return hex && hex.length > 28 ? hex.slice(0, 16) + "…" + hex.slice(-8) : (hex || "—"); }
+  function bySeverity(list) { return list.slice().sort(function (a, b) { return ORDER[a.severity] - ORDER[b.severity]; }); }
+  function when(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    return isNaN(d) ? iso : d.toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+  function head(title, note) {
+    return el("div", { "class": "section-head" }, [el("h2", { "class": "heading", text: title }), note ? el("p", { text: note }) : null]);
+  }
+
+  // ---------- views ----------
+  function findingCard(f, expert) {
+    var card = el("article", { "class": "gl-card", "data-sev": f.severity }, [
+      el("div", { "class": "gl-card-head" }, [tag(f.severity, null, true), expert ? el("span", { "class": "gl-card-id", text: f.id }) : null]),
+      el("h3", { text: f.title }),
+      el("p", { text: expert ? "" : f.plain })
+    ]);
+    if (expert) {
+      card.appendChild(el("p", { "class": "expert", text: f.expert }));
+      if ((f.evidence || []).length) {
+        var dl = el("dl", { "class": "gl-evidence" });
+        f.evidence.forEach(function (e) {
+          dl.appendChild(el("dt", { text: e.label + (e.source ? " · " + e.source : "") }));
+          dl.appendChild(el("dd", { text: e.value }));
+        });
+        card.appendChild(dl);
+      }
+    } else if ((f.fix || []).length) {
+      card.appendChild(el("ol", { "class": "gl-fix" }, f.fix.map(function (s) { return el("li", { text: s }); })));
+    }
+    return card;
+  }
+
+  function verdictView(r) {
+    var v = r.verdict, c = v.counts;
+    var counts = el("div", { "class": "gl-verdict-counts" }, ["red", "amber", "green", "info"].map(function (s) {
+      return el("div", { "class": "gl-count", "data-sev": s }, [el("b", { text: String(c[s]) }), el("span", { text: WORD[s] })]);
+    }));
+    // The hero above already shows the verdict's title and words: here, only its tally.
+    var out = [el("article", { "class": "gl-card verdict-card", "data-sev": v.severity }, [
+      tag(v.severity), el("p", { text: r.findings.length + " checks on this boot" }), counts])];
+    var attention = bySeverity(r.findings.filter(function (f) { return f.severity === "red" || f.severity === "amber"; }));
+    var steps = [];
+    attention.forEach(function (f) { (f.fix || []).forEach(function (s) { if (steps.indexOf(s) < 0) steps.push(s); }); });
+    if (steps.length) {
+      out.push(el("section", { "class": "section" }, [head("What to do"),
+        el("article", { "class": "gl-card" }, [el("ol", { "class": "gl-fix" }, steps.map(function (s) { return el("li", { text: s }); }))])]));
+    }
+    if (attention.length) {
+      out.push(el("section", { "class": "section" }, [head("Needs your attention", attention.length + " of " + r.findings.length + " checks"),
+        el("div", { "class": "cards" }, attention.map(function (f) { return findingCard(f, false); }))]));
+    }
+    return out;
+  }
+
+  function plainView(r) {
+    var out = [];
+    ["red", "amber", "green", "info"].forEach(function (s) {
+      var list = r.findings.filter(function (f) { return f.severity === s; });
+      if (list.length) out.push(el("section", { "class": "section" }, [head(WORD[s], list.length + (list.length === 1 ? " check" : " checks")),
+        el("div", { "class": "cards" }, list.map(function (f) { return findingCard(f, false); }))]));
+    });
+    if ((r.readiness || []).length) {
+      out.push(el("section", { "class": "section" }, [head("Ready for the 2026 certificate change"),
+        el("ul", { "class": "checklist" }, r.readiness.map(function (x) {
+          var sev = x.present ? "green" : (x.finding === "RO.KEK2023" || x.finding === "RO.DB.UEFICA2023" ? "amber" : "info");
+          return el("li", { "data-sev": sev }, [icon(sev), el("span", { text: x.label }), tag(sev, x.present ? "Present" : "Missing", true)]);
+        }))]));
+    }
+    if ((r.witnesses || []).length) {
+      out.push(el("section", { "class": "section" }, [head("Cross-examined", "each fact asked of more than one source"),
+        el("ul", { "class": "checklist" }, r.witnesses.map(function (w) {
+          var sev = w.agree === true ? "green" : w.agree === false ? "red" : "info";
+          var word = w.agree === true ? w.sources.length + " sources agree" : w.agree === false ? "Sources disagree" : "Not enough sources";
+          return el("li", { "data-sev": sev }, [icon(sev), el("span", { text: w.fact }), tag(sev, word, true)]);
+        }))]));
+    }
+    return out;
+  }
+
+  function witnessRow(w) {
+    var sev = w.agree === true ? "green" : w.agree === false ? "red" : "info";
+    var srcs = el("div", { "class": "gl-sources" });
+    var sources = w.sources || [];
+    if (sources.some(function (s) { return /^fwupd /.test(s.name); })) {   // W8: show fwupd and bcic side by side per item
+      sources = sources.filter(function (s) { return /^fwupd /.test(s.name); }).map(function (s) {
+        var item = s.name.slice(6), ours = (w.sources.filter(function (o) { return o.name === "bcic " + item; })[0] || {}).value;
+        return { name: item, value: "fwupd " + s.value + ", bcic " + (ours || "—") };
+      });
+    }
+    sources.forEach(function (s, i) {
+      if (i) srcs.appendChild(el("span", { "class": "gl-link", "aria-hidden": "true" }));
+      srcs.appendChild(el("span", { "class": "gl-source", title: s.name + ": " + s.value }, [el("b", { text: s.name }), document.createTextNode(s.value + (s.when ? " · " + s.when : ""))]));
+    });
+    return el("div", { "class": "gl-witness", "data-sev": sev === "red" ? "danger" : sev }, [
+      el("div", { "class": "gl-witness-fact", text: w.fact }, [el("small", { text: w.id })]), srcs, tag(sev, null, true)]);
+  }
+
+  function readout(rows) {
+    var t = el("table", { "class": "readout" }, [el("thead", {}, [el("tr", {}, ["", "Bank", "Replayed from the log", "", "Read from the TPM", ""].map(function (h) { return el("th", { text: h }); }))])]);
+    var body = el("tbody");
+    rows.forEach(function (p) {
+      var sev = p.status === "match" ? "green" : p.status === "mismatch" ? "red" : "info";
+      body.appendChild(el("tr", { "data-sev": sev, title: p.note || p.status }, [
+        el("td", { "class": "idx", text: String(p.index) }), el("td", { text: p.bank }),
+        el("td", { "class": "hex", text: short(p.replayed), title: p.replayed || "" }),
+        el("td", { "class": "link" }, [el("i")]),
+        el("td", { "class": "hex", text: short(p.actual), title: p.actual || "" }),
+        el("td", {}, [tag(sev, p.status === "match" ? "Match" : p.status === "mismatch" ? "Differs" : (p.note || "Not checked"), true)])
+      ]));
+    });
+    t.appendChild(body);
+    return t;
+  }
+
+  function expertView(r) {
+    var left = el("div", { "class": "cards" }, bySeverity(r.findings).map(function (f) { return findingCard(f, true); }));
+    var right = el("div");
+    var m = r.machine || {}, src = r.source || {};
+    var meta = el("dl", { "class": "meta" });
+    [["Machine", [m.vendor, m.product].filter(Boolean).join(" ")], ["Firmware", [m.firmware_vendor, m.firmware_version, m.firmware_date].filter(Boolean).join(" ")],
+     ["System", [m.os, m.kernel].filter(Boolean).join(", ")], ["TPM", m.tpm ? [m.tpm.manufacturer, (m.tpm.banks || []).join(", ")].filter(Boolean).join(", ") : ""],
+     ["Captured", when(src.captured_utc)], ["Source", (src.kind || "") + (src.redacted ? ", redacted" : "")]].forEach(function (row) {
+      if (row[1]) { meta.appendChild(el("dt", { text: row[0] })); meta.appendChild(el("dd", { text: row[1] })); }
+    });
+    right.appendChild(el("section", { "class": "panel" }, [head("This machine"), meta]));
+    if ((r.witnesses || []).length) right.appendChild(el("section", { "class": "panel" }, [head("Witnesses"), el("div", {}, r.witnesses.map(witnessRow))]));
+    var boot = (r.pcrs || []).filter(function (p) { return p.index < 16; });
+    if (boot.length) right.appendChild(el("section", { "class": "panel" }, [head("Boot record replay", "PCRs 0 to 15"), readout(boot)]));
+    var inv = r.inventory || {};
+    var stores = el("ul", { "class": "checklist" });
+    ["PK", "KEK", "db"].forEach(function (s) {
+      (inv[s] || []).forEach(function (c) {
+        var sev = c.test_key ? "red" : c.known_as ? "green" : "info";
+        stores.appendChild(el("li", { "data-sev": sev, title: c.sha256 || "" }, [icon(sev), el("span", { text: s + " · " + c.subject }),
+          el("small", { text: (c.key || "") + (c.not_after ? ", until " + c.not_after : "") })]));
+      });
+    });
+    if (inv.dbx) stores.appendChild(el("li", { "data-sev": "info" }, [icon("info"), el("span", { text: "dbx · " + inv.dbx.hashes + " revoked programs, " + (inv.dbx.certs || []).length + " revoked certificates" }), el("small")]));
+    if (stores.children.length) right.appendChild(el("section", { "class": "panel" }, [head("Key stores"), stores]));
+    return [el("div", { "class": "expert-grid" }, [left, right])];
+  }
+
+  function laterView(what, block) {
+    return [el("p", { "class": "empty", text: what + " arrives with block " + block + "." })];
+  }
+
+  // ---------- wiring ----------
+  function show(r, mode) {
+    var box = document.getElementById("report-inner");
+    var report = document.getElementById("report");
+    report.setAttribute("data-mode", mode);
+    box.textContent = "";
+    var views = { verdict: verdictView, plain: plainView, expert: expertView,
+                  history: function () { return laterView("History: what changed between boots, kept in a tamper-evident record,", "B5"); },
+                  whatif: function () { return laterView("What-if: what a Secure Boot update would do before you install it,", "B6"); } };
+    views[mode](r).forEach(function (n) { box.appendChild(n); });
+  }
+
+  function start(r) {
+    var v = r.verdict;
+    document.getElementById("headline").textContent = v.title;
+    document.getElementById("lead").textContent = v.plain;
+    var cap = (r.source || {}).captured_utc || r.generated_utc;
+    var eyebrow = document.getElementById("eyebrow");
+    var names = { history: "History", plain: "Plain view", verdict: "This boot" + (cap ? " · " + when(cap) : ""), expert: "Expert view", whatif: "What-if" };
+    document.getElementById("credit").textContent = "Mudra · bcic " + r.tool.version + " · read-only · report made " + when(r.generated_utc);
+
+    // The theme's key-row script (ui/hero.html), extended to switch the view below.
+    var row = document.getElementById("row"), keys = [].slice.call(row.querySelectorAll(".gl-key")), bloom = row.querySelector(".gl-rowbloom");
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches, current = 2;
+    function light(n) {
+      keys.forEach(function (k, i) {
+        var d = Math.abs(i - n);
+        k.dataset.state = d === 0 ? "lit" : d === 1 ? "near" : "far";
+        if (d === 0) delete k.dataset.light; else k.dataset.light = i < n ? "right" : "left";
+        k.setAttribute("aria-pressed", d === 0 ? "true" : "false");
+        k.tabIndex = d === 0 ? 0 : -1;
+      });
+      var rr = row.getBoundingClientRect(), b = keys[n].getBoundingClientRect();
+      bloom.style.left = (b.left + b.width / 2 - rr.left) + "px";
+      eyebrow.textContent = names[MODES[n]];
+      current = n;
+      show(r, MODES[n]);
+    }
+    keys.forEach(function (k, i) {
+      k.addEventListener("click", function () { light(i); });
+      if (!reduce) {
+        k.addEventListener("pointermove", function (e) { var b = k.getBoundingClientRect(); var x = (e.clientX - b.left) / b.width - .5, y = (e.clientY - b.top) / b.height - .5; k.style.setProperty("--ry", (x * 16) + "deg"); k.style.setProperty("--rx", (-y * 16) + "deg"); });
+        k.addEventListener("pointerleave", function () { k.style.setProperty("--ry", "0deg"); k.style.setProperty("--rx", "0deg"); });
+      }
+    });
+    row.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { var n = Math.max(0, Math.min(keys.length - 1, current + (e.key === "ArrowRight" ? 1 : -1))); light(n); keys[n].focus(); e.preventDefault(); }
+    });
+    function go(n) { light(n); document.getElementById("report").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); }
+    document.getElementById("go-verdict").addEventListener("click", function () { go(2); });
+    document.getElementById("go-expert").addEventListener("click", function () { go(3); });
+    var linked = MODES.indexOf((location.hash || "").slice(1));   // #plain, #expert ... open that view
+    light(linked >= 0 ? linked : 2);
+    if (linked >= 0) document.getElementById("report").scrollIntoView();
+    window.addEventListener("hashchange", function () {
+      var n = MODES.indexOf(location.hash.slice(1));
+      if (n >= 0) go(n);
+    });
+    window.addEventListener("resize", function () { light(current); });
+    intro(reduce);
+  }
+
+  function intro(reduce) {
+    var v = document.getElementById("intro");
+    if (!v) return;
+    function done() { v.style.opacity = "0"; setTimeout(function () { v.remove(); }, 650); }
+    if (reduce || !v.getAttribute("src")) { v.remove(); return; }
+    v.addEventListener("error", function () { v.remove(); });
+    v.addEventListener("ended", done);
+    v.addEventListener("canplay", function () { v.hidden = false; v.play().catch(done); }, { once: true });
+    setTimeout(function () { if (document.body.contains(v) && v.hidden) v.remove(); }, 1500);
+  }
+
+  if (window.BCIC_REPORT) start(window.BCIC_REPORT);
+  else fetch("../schema/sample-report.json").then(function (x) { return x.json(); }).then(start).catch(function () {
+    document.getElementById("headline").textContent = "No report loaded";
+  });
+})();

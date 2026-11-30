@@ -1,0 +1,119 @@
+/* Mudra report: the owner's changes on top of the Glasslight theme (ui/DESIGN.md).
+   Loaded after theme/bundle.css. Glow, grain, breathing and tilt stay exactly as the theme has them. */
+
+/* ---------- Sentence case: every uppercase tracked label becomes Geist ---------- */
+
+.label, .credit, .gl-keylabel, .gl-hero-eyebrow, .gl-count span, .gl-evidence dt,
+.gl-witness-fact small, .gl-table th, .gl-credit, .gl-badge {
+  font-family: var(--font-sans);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.gl-keylabel { font-size: 13px; line-height: 16px; font-weight: 500; }
+.gl-hero-eyebrow { font-size: 14px; font-weight: 500; }
+.gl-count span { font-size: 13px; line-height: 1.4; }
+.gl-evidence dt { font-size: 12px; line-height: 18px; }
+.gl-witness-fact small { font-size: 12px; }
+.gl-table th { font-size: 12px; font-weight: 500; }
+.gl-credit { font-size: 12px; line-height: 18px; }
+
+/* ---------- Status tags: the owner's pill reference ---------- */
+
+.tag {
+  --sev: var(--info);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px 0 12px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--sev) 12%, var(--void));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sev) 38%, transparent);
+  color: color-mix(in srgb, var(--sev) 70%, var(--white-hot));
+  font: 500 15px/1 var(--font-sans);
+  white-space: nowrap;
+}
+.tag svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75;
+  stroke-linecap: round; stroke-linejoin: round; }
+.tag--sm { height: 28px; padding: 0 12px 0 8px; gap: 6px; font-size: 13px; }
+.tag--sm svg { width: 15px; height: 15px; }
+[data-sev="green"] { --sev: var(--ok); }
+[data-sev="amber"] { --sev: var(--warn); }
+[data-sev="red"] { --sev: var(--danger); }
+[data-sev="info"] { --sev: var(--info); }
+
+/* ---------- The M on the centre key: a filled mark, lit by the key ---------- */
+
+.gl-key svg.mark { width: 56%; height: 56%; fill: currentColor; stroke: none; }
+
+/* ---------- Brand in the corner ---------- */
+
+.brand { position: absolute; top: var(--space-6); left: var(--space-8); z-index: 2; color: var(--ink);
+  display: flex; align-items: center; height: 24px; }
+.brand svg { height: 20px; width: auto; }
+
+/* ---------- Report below the hero ---------- */
+
+.report { position: relative; z-index: 1; padding: 0 var(--space-6) var(--space-24); }
+.report[hidden] { display: none; }
+.report-inner { max-width: 720px; margin: 0 auto; display: grid; gap: var(--space-8); }
+.report[data-mode="expert"] .report-inner { max-width: 1200px; }
+.report h2 { margin: 0; color: var(--ink); }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); }
+.section-head p { margin: 0; color: var(--ink-faint); font-size: 14px; }
+.section { display: grid; gap: var(--space-4); }
+.cards { display: grid; gap: var(--space-4); }
+.gl-card[data-sev] { --sev: var(--sev); }
+.gl-card .gl-card-head .tag { margin: 0; }
+.gl-card h3 { font: 500 18px/24px var(--font-sans); }
+.gl-card .expert { margin: var(--space-3) 0 0; font: 400 13px/20px var(--font-mono); color: var(--glow-200);
+  overflow-wrap: anywhere; }
+
+.verdict-card { text-align: center; padding: var(--space-8) var(--space-6); }
+.verdict-card .tag { margin-bottom: var(--space-4); }
+.verdict-card h2 { font: 600 28px/34px var(--font-sans); letter-spacing: -0.02em; }
+.verdict-card p { margin: var(--space-3) auto 0; max-width: 52ch; color: var(--ink-muted); }
+
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.checklist li { display: grid; grid-template-columns: 24px 1fr max-content; align-items: center; gap: var(--space-3);
+  padding: 12px var(--space-4); border-radius: var(--radius-sm); background: var(--void-raised); }
+.checklist li svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75;
+  stroke-linecap: round; stroke-linejoin: round; color: var(--sev); }
+.checklist li span { color: var(--ink); font-size: 15px; }
+.checklist li small { color: var(--ink-faint); font-size: 13px; }
+
+/* Witness rows in a half-width panel: fact and tag on one line, the sources below, wrapping */
+.panel .gl-witness { grid-template-columns: 1fr max-content; row-gap: var(--space-3); }
+.panel .gl-sources { grid-column: 1 / -1; flex-wrap: wrap; row-gap: var(--space-2); }
+.panel .gl-source { white-space: normal; max-width: 100%; }
+.panel .gl-witness > .tag { grid-row: 1; grid-column: 2; justify-self: end; }
+.gl-card > .gl-fix:first-child { margin-top: 0; }
+
+.empty { color: var(--ink-muted); text-align: center; padding: var(--space-12) 0; }
+
+/* Expert: two columns, findings left, evidence and tables right */
+.expert-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-8); align-items: start; }
+@media (max-width: 900px) { .expert-grid { grid-template-columns: 1fr; } }
+.panel { padding: var(--space-6); border-radius: var(--radius-md); background: var(--void-raised); box-shadow: var(--shadow-panel); }
+.panel + .panel { margin-top: var(--space-8); }
+.meta { display: grid; grid-template-columns: max-content 1fr; gap: 6px var(--space-4); margin: 0;
+  font: 400 12px/18px var(--font-mono); }
+.meta dt { color: var(--ink-faint); font-family: var(--font-sans); }
+.meta dd { margin: 0; color: var(--ink-muted); overflow-wrap: anywhere; }
+
+/* ---------- The PCR readout: replay and TPM side by side, joined by a light line ---------- */
+
+.readout { width: 100%; border-collapse: collapse; font: 400 12px/18px var(--font-mono); }
+.readout th { text-align: left; padding: 8px 6px; color: var(--ink-faint); font: 500 12px/1.4 var(--font-sans);
+  border-bottom: 1px solid var(--line); }
+.readout td { padding: 6px; color: var(--ink-muted); white-space: nowrap; }
+.readout td.idx { color: var(--ink-faint); text-align: right; width: 28px; font-variant-numeric: tabular-nums; }
+.readout td.hex { color: var(--glow-200); }
+.readout td.link { width: 40px; }
+.readout td.link i { display: block; height: 1px; background: var(--sev); box-shadow: 0 0 6px var(--sev); }
+.readout tr[data-sev="red"] td.link i { background: repeating-linear-gradient(90deg, var(--danger) 0 4px, transparent 4px 9px);
+  box-shadow: none; }
+.readout tr[data-sev="info"] td.link i { background: var(--line); box-shadow: none; }
+.readout tr[data-sev="info"] td.hex { color: var(--ink-faint); }
+
+.footer { padding: var(--space-12) var(--space-6) var(--space-8); }

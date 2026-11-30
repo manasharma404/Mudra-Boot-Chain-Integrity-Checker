@@ -42,11 +42,23 @@ WebGL runs well in pywebview.
 `theme/icons/logo-mudra-wordmark.svg`: the owner's "Mudra." wordmark, white on transparent,
 1822x1822 canvas. ("Mudra" is a hand gesture, which ties to the finger-press animation.)
 
-## Open (ask the owner)
+### Decided on 30 November (after the /unslop audit)
 
-- Is "Mudra" the product name shown in the interface, replacing "bcic"? (The command stays `bcic`
-  unless decided otherwise.)
-- The centre key needs a square, single-colour mark legible at 48px. The wordmark is too wide:
-  use the "M" alone, cropped from the wordmark?
-- How the finger is made: a rendered clip (Blender or Spline, made by the owner or a teammate),
-  or an illustrated finger drawn in SVG/CSS (less realistic, no 3D tool needed).
+- **Keep as designed:** the glow (lit key, bloom, sky), the film grain, the breathing bloom and
+  the key tilt. The audit flagged them; the owner keeps them. Do not "fix" them.
+- **Change only:** every uppercase, letter-spaced label becomes sentence case in Geist (key
+  labels, eyebrow, counts, evidence labels, table headers, credits), and status uses the pill
+  tags above. Overrides live in `app.css`, loaded after the theme, so `theme/` stays as delivered.
+- **Name:** the interface says **Mudra**. The command, package and repository stay `bcic`.
+- **Centre key mark:** the slanted M alone, cropped from the wordmark (`theme/icons/logo-mudra-mark.svg`).
+- **Keys switch the view:** Verdict (centre, default): the verdict and what to do. Plain: every
+  finding in plain words, readiness, "sources agree". Expert: facts and evidence, witnesses, the
+  PCR readout, key stores. History and What-if say plainly that they arrive with blocks B5 and B6.
+- **Direction (approved, minus the glow changes):** product: a Linux checker that says, plainly
+  and in full detail, whether you can trust how your laptop started and whether it is ready for
+  the 2026 Secure Boot change. Character: exact, calm, a little cinematic. World: a machine at
+  power-on, black glass keys, one lit indicator, instrument readouts. Moments: the finger pressing
+  the lit key (hero); the PCR replay as a register readout, matching rows joined by a light line.
+  Signature: light means trust.
+- **Finger:** a rendered clip made by a person (spec in `FINGER.md`); the page plays it once, then
+  fades to the live keys. Until it exists the live keys stand alone.

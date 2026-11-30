@@ -64,8 +64,13 @@ def render(report: dict | None, ui_dir: Path = UI_DIR, entry: str = "index.html"
         return "<script" + m.group(1) + m.group(3) + ">\n" + body + "\n</script>"
 
     def media(m: re.Match) -> str:
-        f = _local(page.parent, m.group(2))
-        return f"{m.group(1)}{_data_uri(f)}{m.group(3)}" if f else m.group(0)
+        ref = m.group(2)
+        f = _local(page.parent, ref)
+        if f:
+            return f"{m.group(1)}{_data_uri(f)}{m.group(3)}"
+        if re.match(r"^[a-z][a-z0-9+.-]*:", ref, re.I) or ref.startswith(("//", "#")):
+            return m.group(0)
+        return f"{m.group(1)}{m.group(3)}"   # a local file that is not there (the optional intro clip)
 
     html = LINK_CSS.sub(link, html)
     html = SCRIPT_SRC.sub(script, html)
