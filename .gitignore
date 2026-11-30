@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+captures/*
+!captures/.gitkeep
+!captures/README.md
+vm/out/
+vm/run-*/
+vm/share/

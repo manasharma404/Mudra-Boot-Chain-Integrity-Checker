@@ -1,0 +1,746 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bcic.local/schema/report-1.0.json",
+  "title": "bcic report",
+  "description": "Everything the interface shows comes from this object. Version 1.0. Optional blocks (agility, history, prediction) appear only when their module ran.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "tool",
+    "generated_utc",
+    "source",
+    "verdict",
+    "findings"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "tool": {
+      "type": "object",
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "const": "bcic"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "generated_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "kind",
+        "redacted"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "live",
+            "bundle",
+            "capture",
+            "synthetic"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "captured_utc": {
+          "type": "string"
+        },
+        "boot_id": {
+          "type": "string"
+        },
+        "redacted": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "machine": {
+      "type": "object",
+      "properties": {
+        "vendor": {
+          "type": "string"
+        },
+        "product": {
+          "type": "string"
+        },
+        "firmware_vendor": {
+          "type": "string"
+        },
+        "firmware_version": {
+          "type": "string"
+        },
+        "firmware_date": {
+          "type": "string"
+        },
+        "os": {
+          "type": "string"
+        },
+        "kernel": {
+          "type": "string"
+        },
+        "tpm": {
+          "type": "object",
+          "properties": {
+            "manufacturer": {
+              "type": "string"
+            },
+            "firmware": {
+              "type": "string"
+            },
+            "banks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "verdict": {
+      "type": "object",
+      "required": [
+        "severity",
+        "title",
+        "plain",
+        "expert",
+        "counts"
+      ],
+      "properties": {
+        "severity": {
+          "enum": [
+            "green",
+            "amber",
+            "red"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "plain": {
+          "type": "string"
+        },
+        "expert": {
+          "type": "string"
+        },
+        "counts": {
+          "type": "object",
+          "required": [
+            "green",
+            "amber",
+            "red",
+            "info"
+          ],
+          "properties": {
+            "green": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "amber": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "red": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "info": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "witnesses": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/witness"
+      }
+    },
+    "readiness": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "store",
+          "present"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "store": {
+            "enum": [
+              "PK",
+              "KEK",
+              "db",
+              "dbx",
+              "MokList"
+            ]
+          },
+          "present": {
+            "type": "boolean"
+          },
+          "needed_for": {
+            "type": "string"
+          },
+          "finding": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "inventory": {
+      "type": "object",
+      "properties": {
+        "PK": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cert"
+          }
+        },
+        "KEK": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cert"
+          }
+        },
+        "db": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cert"
+          }
+        },
+        "db_hashes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dbx": {
+          "type": "object",
+          "properties": {
+            "certs": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/cert"
+              }
+            },
+            "hashes": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "MokList": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cert"
+          }
+        }
+      }
+    },
+    "pcrs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "index",
+          "bank",
+          "status"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23
+          },
+          "bank": {
+            "type": "string"
+          },
+          "actual": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "replayed": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "match",
+              "mismatch",
+              "not_checked",
+              "absent"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "boot_chain": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "order",
+          "name",
+          "pcr"
+        ],
+        "properties": {
+          "order": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pcr": {
+            "type": "integer"
+          },
+          "path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "digest": {
+            "type": "string"
+          },
+          "approved_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "signers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "on_disk": {
+            "enum": [
+              "same",
+              "changed",
+              "missing",
+              "unknown"
+            ]
+          }
+        }
+      }
+    },
+    "agility": {
+      "type": "object",
+      "properties": {
+        "banks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tpm_algorithms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "store",
+              "subject",
+              "key"
+            ],
+            "properties": {
+              "store": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "not_after": {
+                "type": "string"
+              },
+              "nist": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "summary": {
+          "type": "string"
+        }
+      }
+    },
+    "history": {
+      "type": "object",
+      "properties": {
+        "chain_ok": {
+          "type": "boolean"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "seq",
+              "captured_utc",
+              "severity",
+              "hash"
+            ],
+            "properties": {
+              "seq": {
+                "type": "integer"
+              },
+              "boot_id": {
+                "type": "string"
+              },
+              "captured_utc": {
+                "type": "string"
+              },
+              "severity": {
+                "enum": [
+                  "green",
+                  "amber",
+                  "red",
+                  "info"
+                ]
+              },
+              "hash": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "drift": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "pcr",
+              "explanation"
+            ],
+            "properties": {
+              "pcr": {
+                "type": "integer"
+              },
+              "change": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "explained": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "prediction": {
+      "type": "object",
+      "properties": {
+        "update": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "pcr7": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "bank",
+              "current",
+              "predicted"
+            ],
+            "properties": {
+              "bank": {
+                "type": "string"
+              },
+              "current": {
+                "type": "string"
+              },
+              "predicted": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "boot": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "boots"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "approved_by_now": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "approved_by_after": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "boots": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "luks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "device",
+              "pcrs",
+              "affected"
+            ],
+            "properties": {
+              "device": {
+                "type": "string"
+              },
+              "pcrs": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "affected": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "knowledge": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "required": [
+        "id",
+        "severity",
+        "category",
+        "title",
+        "plain",
+        "expert",
+        "fix",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Z0-9]+(\\.[A-Z0-9]+)+$"
+        },
+        "severity": {
+          "enum": [
+            "green",
+            "amber",
+            "red",
+            "info"
+          ]
+        },
+        "category": {
+          "enum": [
+            "secureboot",
+            "rollover",
+            "measured",
+            "witness",
+            "encryption",
+            "agility",
+            "history",
+            "prediction",
+            "collection"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "plain": {
+          "type": "string"
+        },
+        "expert": {
+          "type": "string"
+        },
+        "fix": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "value"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "witnesses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "witness": {
+      "type": "object",
+      "required": [
+        "id",
+        "fact",
+        "agree",
+        "sources"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^W[0-9]$"
+        },
+        "fact": {
+          "type": "string"
+        },
+        "agree": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "value"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "when": {
+                "enum": [
+                  "boot",
+                  "now"
+                ]
+              }
+            }
+          }
+        },
+        "finding": {
+          "type": "string"
+        }
+      }
+    },
+    "cert": {
+      "type": "object",
+      "required": [
+        "subject"
+      ],
+      "properties": {
+        "subject": {
+          "type": "string"
+        },
+        "issuer": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "not_after": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "known_as": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "owner": {
+          "type": "string"
+        },
+        "test_key": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

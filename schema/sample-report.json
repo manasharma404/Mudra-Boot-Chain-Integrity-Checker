@@ -1,0 +1,957 @@
+{
+  "schema_version": "1.0",
+  "tool": {
+    "name": "bcic",
+    "version": "0.0.0-sample"
+  },
+  "generated_utc": "2026-11-30T09:30:00Z",
+  "source": {
+    "kind": "synthetic",
+    "redacted": true,
+    "note": "Synthetic sample for interface work. Values are invented but internally consistent; certificate facts are real."
+  },
+  "machine": {
+    "vendor": "Example",
+    "product": "Laptop 14 (synthetic)",
+    "firmware_vendor": "Example",
+    "firmware_version": "1.14",
+    "firmware_date": "2025-03-11",
+    "os": "Example Linux",
+    "kernel": "6.17.9",
+    "tpm": {
+      "manufacturer": "Example",
+      "firmware": "7.2",
+      "banks": [
+        "sha1",
+        "sha256"
+      ]
+    }
+  },
+  "verdict": {
+    "severity": "amber",
+    "title": "Secure today, not ready for the 2026 certificate change",
+    "plain": "Your computer starts securely, and nothing has been tampered with. But it is missing Microsoft's 2023 certificates, so future boot updates may not install or may stop it from starting. One update is waiting; have your disk recovery key ready before you install it.",
+    "expert": "SB on (user mode); PCRs 0-7 replay (sha1, sha256); W1-W4 agree; KEK 2023 and UEFI CA 2023 absent; boot approved by UEFI CA 2011; dbx update pending; LUKS bound to PCR 7.",
+    "counts": {
+      "green": 5,
+      "amber": 5,
+      "red": 0,
+      "info": 9
+    }
+  },
+  "findings": [
+    {
+      "id": "SB.STATE",
+      "severity": "green",
+      "category": "secureboot",
+      "title": "Secure Boot is on",
+      "plain": "Your computer only starts programs signed by someone it trusts.",
+      "expert": "SecureBoot=1, SetupMode=0, AuditMode=0, DeployedMode=0 (user mode).",
+      "fix": [],
+      "evidence": [
+        {
+          "label": "SecureBoot",
+          "value": "01",
+          "source": "efivars"
+        },
+        {
+          "label": "SetupMode",
+          "value": "00",
+          "source": "efivars"
+        }
+      ],
+      "witnesses": [],
+      "refs": []
+    },
+    {
+      "id": "SB.PK.OWNER",
+      "severity": "info",
+      "category": "secureboot",
+      "title": "The manufacturer controls your Secure Boot keys",
+      "plain": "The top-level key (Platform Key) belongs to the company that made this laptop. Only they can approve new key-exchange keys.",
+      "expert": "PK: CN=Example OEM Platform Key 2019 (synthetic), RSA-2048.",
+      "fix": [],
+      "evidence": [
+        {
+          "label": "PK subject",
+          "value": "CN=Example OEM Platform Key 2019",
+          "source": "efivars/PK"
+        }
+      ],
+      "witnesses": [],
+      "refs": []
+    },
+    {
+      "id": "RO.KEK2023",
+      "severity": "amber",
+      "category": "rollover",
+      "title": "Missing the 2023 key-exchange certificate",
+      "plain": "Microsoft's old certificate for approving security updates expired in June 2026. This computer does not have the replacement, so future boot security fixes from Microsoft cannot be installed on it.",
+      "expert": "KEK contains Microsoft Corporation KEK CA 2011 (sha256 a1117f51...) only; Microsoft Corporation KEK 2K CA 2023 (sha256 3cd3f030...) absent.",
+      "fix": [
+        "Check for a firmware (BIOS) update from your laptop's maker: fwupdmgr get-updates, or the maker's support page.",
+        "If an update is offered for the KEK, read docs/SAFETY.md first: it changes the Secure Boot database and can affect disk unlocking."
+      ],
+      "evidence": [
+        {
+          "label": "KEK entries",
+          "value": "Microsoft Corporation KEK CA 2011",
+          "source": "efivars/KEK"
+        }
+      ],
+      "witnesses": [],
+      "refs": [
+        "knowledge/microsoft-certs.json"
+      ]
+    },
+    {
+      "id": "RO.DB.UEFICA2023",
+      "severity": "amber",
+      "category": "rollover",
+      "title": "Missing the 2023 certificate for Linux boot loaders",
+      "plain": "Linux boot loaders released after mid-2026 are signed only with Microsoft's 2023 certificate. This computer does not trust it yet, so a future boot loader update could stop it from starting with Secure Boot on.",
+      "expert": "db lacks Microsoft UEFI CA 2023 (sha256 f6124e34...). Present: Microsoft Corporation UEFI CA 2011, Microsoft Windows Production PCA 2011.",
+      "fix": [
+        "Install the db update that adds Microsoft UEFI CA 2023 before your distribution ships a 2023-only shim.",
+        "Until then, keep the current shim; do not reinstall the boot loader from newer media."
+      ],
+      "evidence": [
+        {
+          "label": "db certificates",
+          "value": "UEFI CA 2011; Windows Production PCA 2011",
+          "source": "efivars/db"
+        }
+      ],
+      "witnesses": [],
+      "refs": []
+    },
+    {
+      "id": "RO.BOOT.APPROVER",
+      "severity": "amber",
+      "category": "rollover",
+      "title": "This boot was approved by the 2011 certificate",
+      "plain": "When this computer started, the firmware checked your boot loader against Microsoft's 2011 certificate. That still works today, but it is the certificate being replaced.",
+      "expert": "PCR 7 EV_EFI_VARIABLE_AUTHORITY: db entry owner 77fa9abd-..., CN=Microsoft Corporation UEFI CA 2011.",
+      "fix": [],
+      "evidence": [
+        {
+          "label": "authority event",
+          "value": "db / Microsoft Corporation UEFI CA 2011",
+          "source": "eventlog #41"
+        }
+      ],
+      "witnesses": [
+        "W3"
+      ],
+      "refs": []
+    },
+    {
+      "id": "RO.SHIM.SIGNERS",
+      "severity": "info",
+      "category": "rollover",
+      "title": "Your boot loader carries two signatures",
+      "plain": "The first program your computer starts (shim) is signed with both the 2011 and the 2023 certificates, so it will keep working through the change.",
+      "expert": "\\EFI\\distro\\shimx64.efi: 2 WIN_CERTIFICATE entries; signer chains to Microsoft Corporation UEFI CA 2011 and Microsoft UEFI CA 2023.",
+      "fix": [],
+      "evidence": [
+        {
+          "label": "signatures",
+          "value": "UEFI CA 2011, UEFI CA 2023",
+          "source": "esp/files/EFI/distro/shimx64.efi"
+        }
+      ],
+      "witnesses": [],
+      "refs": []
+    },
+    {
+      "id": "RO.SBAT",
+      "severity": "info",
+      "category": "rollover",
+      "title": "Boot loader revocation level",
+      "plain": "Your computer keeps a list of boot loader versions known to be unsafe. This is its current level.",
+      "expert": "SbatLevelRT: sbat,1,2024010900 (synthetic).",
+      "fix": [],
+      "evidence": [
+        {
+          "label": "SbatLevelRT",
+          "value": "sbat,1,2024010900",
+          "source": "efivars/SbatLevelRT"
+        }
+      ],
+      "witnesses": [],
+      "refs": []
+    },
+    {
+      "id": "RO.DBX",
+      "severity": "amber",
+      "category": "rollover",
+      "title": "A revocation update is waiting",
+      "plain": "A newer list of banned boot programs is available but not installed.",
+      "expert": "dbx: 217 SHA-256 entries, 0 certificates. fwupd: 'UEFI dbx' device has an update pending.",
+      "fix": [
+        "Before installing it, read the LUKS finding below: this update changes PCR 7."
+      ],
+      "evidence": [
+        {
+          "label": "dbx hashes",
+          "value": "217",
+          "source": "efivars/dbx"
+        },
+        {
+          "label": "fwupd",
+          "value": "update pending",
+          "source": "fwupd/devices.json"
+        }
+      ],
+      "witnesses": [],
+      "refs": []
+    },
+    {
+      "id": "RO.NVRAM",
+      "severity": "info",
+      "category": "rollover",
+      "title": "Firmware storage space",
+      "plain": "Secure Boot updates need free space in the firmware's small storage area. Yours has enough.",
+      "expert": "efivarfs: 58% free of 120 KiB.",
+      "fix": [],
+      "evidence": [
+        {
+          "label": "free",
+          "value": "58%",
+          "source": "efivars/space.txt"
+        }
+      ],
+      "witnesses": [],
+      "refs": []
+    },
+    {
+      "id": "MB.LOG",
+      "severity": "info",
+      "category": "measured",
+      "title": "The boot record is readable",
+      "plain": "Your computer keeps a record of everything it ran while starting. bcic read all of it.",
+      "expert": "Crypto-agile log, banks sha1 and sha256, 96 events.",
+      "fix": [],
+      "evidence": [
+        {
+          "label": "format",
+          "value": "crypto-agile (Spec ID Event03)",
+          "source": "eventlog"
+        }
+      ],
+      "witnesses": [],
+      "refs": []
+    },
+    {
+      "id": "MB.REPLAY",
+      "severity": "green",
+      "category": "measured",
+      "title": "The boot record matches the security chip",
+      "plain": "Re-adding every entry of the record gives exactly the values the security chip (TPM) holds, so the record is complete and unaltered.",
+      "expert": "PCRs 0-7 replay in sha1 and sha256. PCRs 8, 9, 14 replay. PCR 11 and 15 extended after boot (not checked).",
+      "fix": [],
+      "evidence": [
+        {
+          "label": "PCR 7 sha256",
+          "value": "match",
+          "source": "pcrs/sha256.txt"
+        }
+      ],
+      "witnesses": [
+        "W3"
+      ],
+      "refs": []
+    },
+    {
+      "id": "W1.SECUREBOOT",
+      "severity": "green",
+      "category": "witness",
+      "title": "Three sources agree Secure Boot was on",
+      "plain": "The firmware setting, the security chip's record, and the Linux kernel all say Secure Boot was on when this computer started.",
+      "expert": "SecureBoot var=1; measured SecureBoot (PCR 7, event #3)=01; kernel: 'secureboot: Secure boot enabled'.",
+      "fix": [],
+      "evidence": [],
+      "witnesses": [
+        "W1"
+      ],
+      "refs": []
+    },
+    {
+      "id": "W2.POLICY",
+      "severity": "green",
+      "category": "witness",
+      "title": "Secure Boot keys unchanged since start-up",
+      "plain": "The key databases are exactly what the firmware recorded when the computer started.",
+      "expert": "PK, KEK, db, dbx variable bytes equal the measured VariableData of PCR 7 events #4-#7.",
+      "fix": [],
+      "evidence": [],
+      "witnesses": [
+        "W2"
+      ],
+      "refs": []
+    },
+    {
+      "id": "W4.ESP",
+      "severity": "green",
+      "category": "witness",
+      "title": "Boot programs on disk are the ones that ran",
+      "plain": "bcic re-computed the fingerprint of each boot program on disk; each matches what the firmware recorded when it ran them.",
+      "expert": "2/2 PCR 4 EV_EFI_BOOT_SERVICES_APPLICATION digests equal our Authenticode SHA-256 of the files.",
+      "fix": [],
+      "evidence": [],
+      "witnesses": [
+        "W4"
+      ],
+      "refs": []
+    },
+    {
+      "id": "LUKS.TPM",
+      "severity": "info",
+      "category": "encryption",
+      "title": "Your disk unlocks with the security chip",
+      "plain": "Your encrypted disk opens automatically because the security chip vouches for how the computer started.",
+      "expert": "/dev/nvme0n1p2: systemd-tpm2 token, tpm2-hash-pcrs: 7, bank sha256.",
+      "fix": [],
+      "evidence": [
+        {
+          "label": "token",
+          "value": "systemd-tpm2, PCR 7",
+          "source": "luks/nvme0n1p2.tokens.txt"
+        }
+      ],
+      "witnesses": [],
+      "refs": []
+    },
+    {
+      "id": "LUKS.AT.RISK",
+      "severity": "amber",
+      "category": "encryption",
+      "title": "Have your recovery key ready before updating",
+      "plain": "The waiting revocation update changes what the security chip measures at start-up. The first time you start after installing it, your disk will ask for its recovery key instead of opening by itself.",
+      "expert": "LUKS token binds PCR 7; fwupd reports a pending dbx update, which changes the dbx event digest in PCR 7.",
+      "fix": [
+        "Find your LUKS recovery key or passphrase now.",
+        "After the update and one reboot, re-enrol the TPM: systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 /dev/nvme0n1p2 (run it yourself; bcic never does)."
+      ],
+      "evidence": [],
+      "witnesses": [
+        "W2"
+      ],
+      "refs": []
+    },
+    {
+      "id": "CA.BANKS",
+      "severity": "info",
+      "category": "agility",
+      "title": "Security chip uses SHA-1 and SHA-256",
+      "plain": "The security chip records start-up in two hash formats. SHA-1 is obsolete; SHA-256 is fine.",
+      "expert": "Active banks: sha1, sha256. TPM supports sha384 (not allocated).",
+      "fix": [],
+      "evidence": [
+        {
+          "label": "banks",
+          "value": "sha1, sha256",
+          "source": "tpm/getcap-pcrs.txt"
+        }
+      ],
+      "witnesses": [],
+      "refs": []
+    },
+    {
+      "id": "CA.KEYS",
+      "severity": "info",
+      "category": "agility",
+      "title": "Every key is RSA-2048, including the new ones",
+      "plain": "All of Microsoft's certificates, old and new, use RSA-2048. NIST's draft plan (IR 8547) deprecates RSA-2048 after 2030 and disallows it after 2035, but the 2023 certificates stay valid until 2038.",
+      "expert": "PK, KEK, db: RSA-2048/SHA-256. KEK 2K CA 2023 valid to 2038-03-02; UEFI CA 2023 to 2038-06-13.",
+      "fix": [],
+      "evidence": [],
+      "witnesses": [],
+      "refs": [
+        "NIST IR 8547 (initial public draft, Nov 2024)"
+      ]
+    },
+    {
+      "id": "SB.CERT.EXPIRED",
+      "severity": "info",
+      "category": "secureboot",
+      "title": "Some trusted certificates have expired",
+      "plain": "Firmware ignores expiry dates, so these still work, but nothing new will be signed with them.",
+      "expert": "Expired: KEK CA 2011 (2026-06-24), UEFI CA 2011 (2026-06-27), Windows Production PCA 2011 (2026-10-19).",
+      "fix": [],
+      "evidence": [],
+      "witnesses": [],
+      "refs": []
+    }
+  ],
+  "witnesses": [
+    {
+      "id": "W1",
+      "fact": "Secure Boot was on at start-up",
+      "agree": true,
+      "finding": "W1.SECUREBOOT",
+      "sources": [
+        {
+          "name": "SecureBoot variable",
+          "value": "on",
+          "when": "now"
+        },
+        {
+          "name": "PCR 7 measurement",
+          "value": "on",
+          "when": "boot"
+        },
+        {
+          "name": "Linux kernel log",
+          "value": "on",
+          "when": "boot"
+        }
+      ]
+    },
+    {
+      "id": "W2",
+      "fact": "Secure Boot keys are what the computer started with",
+      "agree": true,
+      "finding": "W2.POLICY",
+      "sources": [
+        {
+          "name": "PK, KEK, db, dbx files",
+          "value": "sha256 7a1c...e3",
+          "when": "now"
+        },
+        {
+          "name": "PCR 7 measured contents",
+          "value": "sha256 7a1c...e3",
+          "when": "boot"
+        }
+      ]
+    },
+    {
+      "id": "W3",
+      "fact": "The boot record is genuine",
+      "agree": true,
+      "finding": "MB.REPLAY",
+      "sources": [
+        {
+          "name": "Replay of the event log",
+          "value": "PCR 7 = 1afcaa90f56c...",
+          "when": "boot"
+        },
+        {
+          "name": "TPM",
+          "value": "PCR 7 = 1afcaa90f56c...",
+          "when": "now"
+        }
+      ]
+    },
+    {
+      "id": "W4",
+      "fact": "Boot programs on disk are the ones that ran",
+      "agree": true,
+      "finding": "W4.ESP",
+      "sources": [
+        {
+          "name": "Authenticode hash of files",
+          "value": "2 files",
+          "when": "now"
+        },
+        {
+          "name": "PCR 4 digests",
+          "value": "2 events",
+          "when": "boot"
+        }
+      ]
+    },
+    {
+      "id": "W5",
+      "fact": "Machine Owner Keys unchanged",
+      "agree": true,
+      "sources": [
+        {
+          "name": "MokListRT",
+          "value": "0 keys",
+          "when": "now"
+        },
+        {
+          "name": "PCR 14",
+          "value": "0 keys",
+          "when": "boot"
+        }
+      ]
+    },
+    {
+      "id": "W6",
+      "fact": "Revocation level unchanged",
+      "agree": true,
+      "sources": [
+        {
+          "name": "SbatLevelRT",
+          "value": "sbat,1,2024010900",
+          "when": "now"
+        },
+        {
+          "name": "PCR 7 SbatLevel event",
+          "value": "sbat,1,2024010900",
+          "when": "boot"
+        }
+      ]
+    }
+  ],
+  "readiness": [
+    {
+      "id": "kek-2011",
+      "label": "Microsoft KEK CA 2011",
+      "store": "KEK",
+      "present": true,
+      "needed_for": "old updates (expired)"
+    },
+    {
+      "id": "kek-2023",
+      "label": "Microsoft KEK 2K CA 2023",
+      "store": "KEK",
+      "present": false,
+      "needed_for": "all future db and dbx updates",
+      "finding": "RO.KEK2023"
+    },
+    {
+      "id": "uefi-ca-2011",
+      "label": "Microsoft UEFI CA 2011",
+      "store": "db",
+      "present": true,
+      "needed_for": "Linux boot loaders signed before 2026"
+    },
+    {
+      "id": "uefi-ca-2023",
+      "label": "Microsoft UEFI CA 2023",
+      "store": "db",
+      "present": false,
+      "needed_for": "Linux boot loaders signed from 2026",
+      "finding": "RO.DB.UEFICA2023"
+    },
+    {
+      "id": "option-rom-2023",
+      "label": "Microsoft Option ROM UEFI CA 2023",
+      "store": "db",
+      "present": false,
+      "needed_for": "firmware on new add-in cards"
+    },
+    {
+      "id": "windows-pca-2011",
+      "label": "Windows Production PCA 2011",
+      "store": "db",
+      "present": true,
+      "needed_for": "Windows (old boot manager)"
+    },
+    {
+      "id": "windows-uefi-2023",
+      "label": "Windows UEFI CA 2023",
+      "store": "db",
+      "present": false,
+      "needed_for": "Windows (new boot manager)"
+    }
+  ],
+  "inventory": {
+    "PK": [
+      {
+        "subject": "Example OEM Platform Key 2019 (synthetic)",
+        "issuer": "Example OEM Platform Key 2019 (synthetic)",
+        "key": "RSA-2048",
+        "not_after": "2039-01-01",
+        "known_as": null,
+        "test_key": false
+      }
+    ],
+    "KEK": [
+      {
+        "subject": "Microsoft Corporation KEK CA 2011",
+        "issuer": "Microsoft Corporation Third Party Marketplace Root",
+        "sha256": "a1117f516a32cefcba3f2d1ace10a87972fd6bbe8fe0d0b996e09e65d802a503",
+        "not_after": "2026-06-24",
+        "key": "RSA-2048",
+        "known_as": "kek-2011",
+        "owner": "77fa9abd-0359-4d32-bd60-28f4e78f784b"
+      }
+    ],
+    "db": [
+      {
+        "subject": "Microsoft Windows Production PCA 2011",
+        "issuer": "Microsoft Root Certificate Authority 2010",
+        "sha256": "e8e95f0733a55e8bad7be0a1413ee23c51fcea64b3c8fa6a786935fddcc71961",
+        "not_after": "2026-10-19",
+        "key": "RSA-2048",
+        "known_as": "windows-pca-2011",
+        "owner": "77fa9abd-0359-4d32-bd60-28f4e78f784b"
+      },
+      {
+        "subject": "Microsoft Corporation UEFI CA 2011",
+        "issuer": "Microsoft Corporation Third Party Marketplace Root",
+        "sha256": "48e99b991f57fc52f76149599bff0a58c47154229b9f8d603ac40d3500248507",
+        "not_after": "2026-06-27",
+        "key": "RSA-2048",
+        "known_as": "uefi-ca-2011",
+        "owner": "77fa9abd-0359-4d32-bd60-28f4e78f784b"
+      }
+    ],
+    "db_hashes": 0,
+    "dbx": {
+      "certs": [],
+      "hashes": 217
+    },
+    "MokList": []
+  },
+  "pcrs": [
+    {
+      "index": 0,
+      "bank": "sha1",
+      "actual": "c1179436f1585c0af7b9764a1330a14b897ea1d7",
+      "replayed": "c1179436f1585c0af7b9764a1330a14b897ea1d7",
+      "status": "match"
+    },
+    {
+      "index": 1,
+      "bank": "sha1",
+      "actual": "489d70d9071dbda8ab8ec9586d75e4a69eba8656",
+      "replayed": "489d70d9071dbda8ab8ec9586d75e4a69eba8656",
+      "status": "match"
+    },
+    {
+      "index": 2,
+      "bank": "sha1",
+      "actual": "4736c82d5a2831f616ac007e8c835c5c14f9883f",
+      "replayed": "4736c82d5a2831f616ac007e8c835c5c14f9883f",
+      "status": "match"
+    },
+    {
+      "index": 3,
+      "bank": "sha1",
+      "actual": "02ff1b7dbc10465cfe719417658f66075370da2d",
+      "replayed": "02ff1b7dbc10465cfe719417658f66075370da2d",
+      "status": "match"
+    },
+    {
+      "index": 4,
+      "bank": "sha1",
+      "actual": "8725a01958fc753d7be87560751fed7fe18f4101",
+      "replayed": "8725a01958fc753d7be87560751fed7fe18f4101",
+      "status": "match"
+    },
+    {
+      "index": 5,
+      "bank": "sha1",
+      "actual": "f08fc2305a5acf893b1e70b4500fa2f56bbbf8b7",
+      "replayed": "f08fc2305a5acf893b1e70b4500fa2f56bbbf8b7",
+      "status": "match"
+    },
+    {
+      "index": 6,
+      "bank": "sha1",
+      "actual": "873158f8265579a6f6fc0f5871574429343abff2",
+      "replayed": "873158f8265579a6f6fc0f5871574429343abff2",
+      "status": "match"
+    },
+    {
+      "index": 7,
+      "bank": "sha1",
+      "actual": "a3326f171ea104a7a525b8e97e9f967497e5fe6c",
+      "replayed": "a3326f171ea104a7a525b8e97e9f967497e5fe6c",
+      "status": "match"
+    },
+    {
+      "index": 8,
+      "bank": "sha1",
+      "actual": "fc00f88cf1c6a2723d13b25ea798dcf253bc4ad2",
+      "replayed": "fc00f88cf1c6a2723d13b25ea798dcf253bc4ad2",
+      "status": "match"
+    },
+    {
+      "index": 9,
+      "bank": "sha1",
+      "actual": "597fd3a411751d70dc9e9a32959aafd3d487e682",
+      "replayed": "597fd3a411751d70dc9e9a32959aafd3d487e682",
+      "status": "match"
+    },
+    {
+      "index": 10,
+      "bank": "sha1",
+      "actual": "0000000000000000000000000000000000000000",
+      "replayed": null,
+      "status": "absent"
+    },
+    {
+      "index": 11,
+      "bank": "sha1",
+      "actual": "7522c251cd92ff2897262f18431bf9152c58f0de",
+      "replayed": null,
+      "status": "not_checked"
+    },
+    {
+      "index": 12,
+      "bank": "sha1",
+      "actual": "0000000000000000000000000000000000000000",
+      "replayed": null,
+      "status": "absent"
+    },
+    {
+      "index": 13,
+      "bank": "sha1",
+      "actual": "0000000000000000000000000000000000000000",
+      "replayed": null,
+      "status": "absent"
+    },
+    {
+      "index": 14,
+      "bank": "sha1",
+      "actual": "0fb94492f8e779d177b1a4407b2fd0ecb3ba6702",
+      "replayed": "0fb94492f8e779d177b1a4407b2fd0ecb3ba6702",
+      "status": "match"
+    },
+    {
+      "index": 15,
+      "bank": "sha1",
+      "actual": "5ac6e068c64ae4f7fe8f62d871ab173f48f32ddb",
+      "replayed": null,
+      "status": "not_checked"
+    },
+    {
+      "index": 0,
+      "bank": "sha256",
+      "actual": "7099b89d2056a504e205536d16659b1929c3d0553a3aceeb0ccde4ea7260c7c6",
+      "replayed": "7099b89d2056a504e205536d16659b1929c3d0553a3aceeb0ccde4ea7260c7c6",
+      "status": "match"
+    },
+    {
+      "index": 1,
+      "bank": "sha256",
+      "actual": "4994a850fea37c76f2eb8df1a9a322ad0465e5f6d04b88c423101169823f6deb",
+      "replayed": "4994a850fea37c76f2eb8df1a9a322ad0465e5f6d04b88c423101169823f6deb",
+      "status": "match"
+    },
+    {
+      "index": 2,
+      "bank": "sha256",
+      "actual": "6bbce68319ace574b948d2dc1b4331cba0ce6a3ca536671f0ad671316caffb2f",
+      "replayed": "6bbce68319ace574b948d2dc1b4331cba0ce6a3ca536671f0ad671316caffb2f",
+      "status": "match"
+    },
+    {
+      "index": 3,
+      "bank": "sha256",
+      "actual": "b6819f031600218d90e987488c9d192ac207e9650bcfeb098a3937689fcc3733",
+      "replayed": "b6819f031600218d90e987488c9d192ac207e9650bcfeb098a3937689fcc3733",
+      "status": "match"
+    },
+    {
+      "index": 4,
+      "bank": "sha256",
+      "actual": "9e8bc756150b8c472e2a0495711b376308fe34de6c85c9db58844a1bfeeaecc6",
+      "replayed": "9e8bc756150b8c472e2a0495711b376308fe34de6c85c9db58844a1bfeeaecc6",
+      "status": "match"
+    },
+    {
+      "index": 5,
+      "bank": "sha256",
+      "actual": "c30c839c2ec93d717705ad11232a00ac35255ea021fed1d463eed556041ffebd",
+      "replayed": "c30c839c2ec93d717705ad11232a00ac35255ea021fed1d463eed556041ffebd",
+      "status": "match"
+    },
+    {
+      "index": 6,
+      "bank": "sha256",
+      "actual": "6e220a712d06b1a246c1ce395b062a52f6ec8164b3f0787ad13697adeb56a72c",
+      "replayed": "6e220a712d06b1a246c1ce395b062a52f6ec8164b3f0787ad13697adeb56a72c",
+      "status": "match"
+    },
+    {
+      "index": 7,
+      "bank": "sha256",
+      "actual": "1afcaa90f56c8928570dfa391a0dcce68dddf1eb34562206b7a18157905ceee3",
+      "replayed": "1afcaa90f56c8928570dfa391a0dcce68dddf1eb34562206b7a18157905ceee3",
+      "status": "match"
+    },
+    {
+      "index": 8,
+      "bank": "sha256",
+      "actual": "0c0f085716732038ec611418674ac3a29c0f57d894c35a58e7f783b263836208",
+      "replayed": "0c0f085716732038ec611418674ac3a29c0f57d894c35a58e7f783b263836208",
+      "status": "match"
+    },
+    {
+      "index": 9,
+      "bank": "sha256",
+      "actual": "b72809eab3f0f0fd76e88d48eedb956d6c954091fd1f3db9c6407b6b31e8068d",
+      "replayed": "b72809eab3f0f0fd76e88d48eedb956d6c954091fd1f3db9c6407b6b31e8068d",
+      "status": "match"
+    },
+    {
+      "index": 10,
+      "bank": "sha256",
+      "actual": "0000000000000000000000000000000000000000000000000000000000000000",
+      "replayed": null,
+      "status": "absent"
+    },
+    {
+      "index": 11,
+      "bank": "sha256",
+      "actual": "3d6e5c311b137faf49159ac72443ac7e9a745dd1741b29a250cebaadf3ed58c5",
+      "replayed": null,
+      "status": "not_checked"
+    },
+    {
+      "index": 12,
+      "bank": "sha256",
+      "actual": "0000000000000000000000000000000000000000000000000000000000000000",
+      "replayed": null,
+      "status": "absent"
+    },
+    {
+      "index": 13,
+      "bank": "sha256",
+      "actual": "0000000000000000000000000000000000000000000000000000000000000000",
+      "replayed": null,
+      "status": "absent"
+    },
+    {
+      "index": 14,
+      "bank": "sha256",
+      "actual": "65b6f131707050f3bdf060023c4bac5f96ddb54267f2bf943e2d5090d6665fd7",
+      "replayed": "65b6f131707050f3bdf060023c4bac5f96ddb54267f2bf943e2d5090d6665fd7",
+      "status": "match"
+    },
+    {
+      "index": 15,
+      "bank": "sha256",
+      "actual": "e74b5fa6c715add09f11fc15d025ffb441af4828dc318e7d549f3bbd5fc1afe0",
+      "replayed": null,
+      "status": "not_checked"
+    }
+  ],
+  "boot_chain": [
+    {
+      "order": 1,
+      "name": "shim",
+      "pcr": 4,
+      "path": "\\EFI\\distro\\shimx64.efi",
+      "digest": "04e666aa09809daf691a99cc7bf2d57ba09bac171966a71812ffd049d7c96bb1",
+      "approved_by": "Microsoft Corporation UEFI CA 2011",
+      "signers": [
+        "Microsoft Corporation UEFI CA 2011",
+        "Microsoft UEFI CA 2023"
+      ],
+      "on_disk": "same"
+    },
+    {
+      "order": 2,
+      "name": "GRUB",
+      "pcr": 4,
+      "path": "\\EFI\\distro\\grubx64.efi",
+      "digest": "f78c9c9db7ad83af923df810e5cd0c97884be48a02bc371139051505b967d114",
+      "approved_by": "Distribution signing CA (built into shim)",
+      "signers": [
+        "Distribution signing CA"
+      ],
+      "on_disk": "same"
+    }
+  ],
+  "agility": {
+    "banks": [
+      "sha1",
+      "sha256"
+    ],
+    "tpm_algorithms": [
+      "rsa2048",
+      "ecc_nist_p256",
+      "ecc_nist_p384",
+      "sha1",
+      "sha256",
+      "sha384"
+    ],
+    "keys": [
+      {
+        "store": "KEK",
+        "subject": "Microsoft Corporation KEK CA 2011",
+        "key": "RSA-2048",
+        "not_after": "2026-06-24",
+        "nist": "deprecated after 2030, disallowed after 2035 (draft)"
+      },
+      {
+        "store": "db",
+        "subject": "Microsoft Corporation UEFI CA 2011",
+        "key": "RSA-2048",
+        "not_after": "2026-06-27",
+        "nist": "deprecated after 2030, disallowed after 2035 (draft)"
+      }
+    ],
+    "summary": "Every Secure Boot key is RSA-2048. Moving to post-quantum boot needs new certificates, firmware that verifies new signature types, and larger variable storage."
+  },
+  "history": {
+    "chain_ok": true,
+    "records": [
+      {
+        "seq": 1,
+        "boot_id": "(redacted)",
+        "captured_utc": "2026-11-28T03:12:09Z",
+        "severity": "amber",
+        "hash": "82f3e9c695dc6b8d1b11818d5701919e286de8d47f7c3eb3100c485f79e57828"
+      },
+      {
+        "seq": 2,
+        "boot_id": "(redacted)",
+        "captured_utc": "2026-11-29T03:10:51Z",
+        "severity": "amber",
+        "hash": "db77fd01af957221a4989b64b3770a83a3c56068405b9f0e9408feae57fd17e4"
+      },
+      {
+        "seq": 3,
+        "boot_id": "(redacted)",
+        "captured_utc": "2026-11-30T03:11:40Z",
+        "severity": "amber",
+        "hash": "e49d63b2a8a78f048bafc4b4590029603a5a4165ee8bf98af15d62f24cd83479"
+      }
+    ],
+    "drift": [
+      {
+        "pcr": 4,
+        "change": "EV_EFI_BOOT_SERVICES_APPLICATION digest changed",
+        "explanation": "Your boot loader or kernel was updated between these two starts.",
+        "explained": true
+      },
+      {
+        "pcr": 8,
+        "change": "GRUB command line changed",
+        "explanation": "The kernel options GRUB used changed.",
+        "explained": true
+      }
+    ]
+  },
+  "prediction": {
+    "update": "DBUpdate3P2023.bin (adds Microsoft UEFI CA 2023 to db)",
+    "model": "EDK2 model, validated on OVMF",
+    "pcr7": [
+      {
+        "bank": "sha256",
+        "current": "1afcaa90f56c8928570dfa391a0dcce68dddf1eb34562206b7a18157905ceee3",
+        "predicted": "c94207f3923dec8548f41099caa00dff309b85360309f2e44ccfe256935d411d"
+      }
+    ],
+    "boot": [
+      {
+        "name": "shim",
+        "approved_by_now": "Microsoft Corporation UEFI CA 2011",
+        "approved_by_after": "Microsoft Corporation UEFI CA 2011",
+        "boots": true
+      }
+    ],
+    "luks": [
+      {
+        "device": "/dev/nvme0n1p2",
+        "pcrs": [
+          7
+        ],
+        "affected": true
+      }
+    ]
+  },
+  "knowledge": {
+    "microsoft_certs": "2026-11-30"
+  }
+}

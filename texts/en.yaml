@@ -1,0 +1,157 @@
+# User-facing wording, keyed by finding id. The owner edits this file; code fills {placeholders}.
+# Rules: plain words, say what it means for the user, then what to do. Define any term on first use.
+CA.BANKS:
+  fix: []
+  plain: The security chip records start-up in two hash formats. SHA-1 is obsolete; SHA-256 is fine.
+  title: Security chip uses SHA-1 and SHA-256
+CA.KEYS:
+  fix: []
+  plain: All of Microsoft's certificates, old and new, use RSA-2048. NIST's draft plan (IR 8547) deprecates
+    RSA-2048 after 2030 and disallows it after 2035, but the 2023 certificates stay valid until 2038.
+  title: Every key is RSA-2048, including the new ones
+COL.MISSING:
+  fix: []
+  plain: 'bcic could not read {source}: {reason}. Checks that need it were skipped.'
+  title: Some information could not be read
+COL.NOEFI:
+  fix:
+  - Switching to UEFI mode means reinstalling the boot loader; read your distribution's guide first.
+  plain: This computer started in the old BIOS (legacy) mode, which has no Secure Boot. Most checks cannot
+    run.
+  title: This computer did not start in UEFI mode
+H1.BOOT:
+  fix:
+  - Do not install this update until your distribution provides a boot loader signed with a certificate
+    the firmware will still trust.
+  plain: After this update, the firmware would no longer accept {name}. With Secure Boot on, the computer
+    would not start.
+  title: This update would stop your computer from starting
+H2.CHAIN:
+  fix:
+  - Keep the current records for investigation; start a new history.
+  plain: One of the saved start-up records was changed, removed or reordered after it was written. bcic
+    cannot trust the history before record {seq}.
+  title: The history has been altered
+LUKS.AT.RISK:
+  fix:
+  - Find your LUKS recovery key or passphrase now.
+  - 'After the update and one reboot, re-enrol the TPM: systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto
+    --tpm2-pcrs=7 /dev/nvme0n1p2 (run it yourself; bcic never does).'
+  plain: The waiting revocation update changes what the security chip measures at start-up. The first
+    time you start after installing it, your disk will ask for its recovery key instead of opening by
+    itself.
+  title: Have your recovery key ready before updating
+LUKS.TPM:
+  fix: []
+  plain: Your encrypted disk opens automatically because the security chip vouches for how the computer
+    started.
+  title: Your disk unlocks with the security chip
+MB.LOG:
+  fix: []
+  plain: Your computer keeps a record of everything it ran while starting. bcic read all of it.
+  title: The boot record is readable
+MB.REPLAY:
+  fix: []
+  plain: Re-adding every entry of the record gives exactly the values the security chip (TPM) holds, so
+    the record is complete and unaltered.
+  title: The boot record matches the security chip
+MB.SEPARATOR:
+  fix:
+  - Note the PCR number in the expert view and check for a firmware update from your laptop maker.
+  plain: The record of this start-up contains an error marker from the firmware. Something went wrong
+    before Linux started.
+  title: The firmware reported an error while starting
+RO.BOOT.APPROVER:
+  fix: []
+  plain: When this computer started, the firmware checked your boot loader against Microsoft's 2011 certificate.
+    That still works today, but it is the certificate being replaced.
+  title: This boot was approved by the 2011 certificate
+RO.DB.UEFICA2023:
+  fix:
+  - Install the db update that adds Microsoft UEFI CA 2023 before your distribution ships a 2023-only
+    shim.
+  - Until then, keep the current shim; do not reinstall the boot loader from newer media.
+  plain: Linux boot loaders released after mid-2026 are signed only with Microsoft's 2023 certificate.
+    This computer does not trust it yet, so a future boot loader update could stop it from starting with
+    Secure Boot on.
+  title: Missing the 2023 certificate for Linux boot loaders
+RO.DBX:
+  fix:
+  - 'Before installing it, read the LUKS finding below: this update changes PCR 7.'
+  plain: A newer list of banned boot programs is available but not installed.
+  title: A revocation update is waiting
+RO.KEK2023:
+  fix:
+  - 'Check for a firmware (BIOS) update from your laptop''s maker: fwupdmgr get-updates, or the maker''s
+    support page.'
+  - 'If an update is offered for the KEK, read docs/SAFETY.md first: it changes the Secure Boot database
+    and can affect disk unlocking.'
+  plain: Microsoft's old certificate for approving security updates expired in June 2026. This computer
+    does not have the replacement, so future boot security fixes from Microsoft cannot be installed on
+    it.
+  title: Missing the 2023 key-exchange certificate
+RO.NVRAM:
+  fix: []
+  plain: Secure Boot updates need free space in the firmware's small storage area. Yours has enough.
+  title: Firmware storage space
+RO.SBAT:
+  fix: []
+  plain: Your computer keeps a list of boot loader versions known to be unsafe. This is its current level.
+  title: Boot loader revocation level
+RO.SHIM.SIGNERS:
+  fix: []
+  plain: The first program your computer starts (shim) is signed with both the 2011 and the 2023 certificates,
+    so it will keep working through the change.
+  title: Your boot loader carries two signatures
+SB.CERT.EXPIRED:
+  fix: []
+  plain: Firmware ignores expiry dates, so these still work, but nothing new will be signed with them.
+  title: Some trusted certificates have expired
+SB.PK.OWNER:
+  fix: []
+  plain: The top-level key (Platform Key) belongs to the company that made this laptop. Only they can
+    approve new key-exchange keys.
+  title: The manufacturer controls your Secure Boot keys
+SB.PK.TEST:
+  fix:
+  - Check your laptop maker's support page for a firmware update that replaces the Platform Key.
+  - This cannot be fixed safely from Linux without replacing all keys; see docs/SAFETY.md.
+  plain: The master key that controls Secure Boot on this computer is a well-known test key that was never
+    meant to ship. Anyone who has the matching private key can sign software your computer will trust.
+  title: Your Secure Boot master key is a test key
+SB.STATE:
+  fix: []
+  plain: Your computer only starts programs signed by someone it trusts.
+  title: Secure Boot is on
+W1.SECUREBOOT:
+  fix: []
+  plain: The firmware setting, the security chip's record, and the Linux kernel all say Secure Boot was
+    on when this computer started.
+  title: Three sources agree Secure Boot was on
+W2.POLICY:
+  fix: []
+  plain: The key databases are exactly what the firmware recorded when the computer started.
+  title: Secure Boot keys unchanged since start-up
+W3.LOG:
+  fix:
+  - Run the check again after a reboot.
+  - If it persists, treat the machine as untrusted until you know why.
+  plain: Re-adding the entries of the start-up record does not give the values the security chip holds.
+    The record is incomplete or has been altered, so bcic cannot vouch for how this computer started.
+  title: The boot record does not match the security chip
+W4.ESP:
+  fix: []
+  plain: bcic re-computed the fingerprint of each boot program on disk; each matches what the firmware
+    recorded when it ran them.
+  title: Boot programs on disk are the ones that ran
+W5.MOK:
+  fix:
+  - If you did not just enrol or remove a key, find out who did.
+  plain: The list of extra keys you (or your distribution) told the boot loader to trust is different
+    from the one used when this computer started.
+  title: Machine Owner Keys changed since start-up
+W6.SBAT:
+  fix: []
+  plain: The boot loader revocation level was updated after this computer started. It takes effect at
+    the next start.
+  title: Revocation level changed since start-up
