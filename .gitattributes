@@ -9,3 +9,7 @@
 *.fd     binary
 *.efi    binary
 *.tar.gz binary
+*.woff2  binary
+*.png    binary
+*.webm   binary
+*.mp4    binary

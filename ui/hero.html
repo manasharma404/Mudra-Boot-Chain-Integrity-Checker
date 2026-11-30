@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bcic</title>
+<link rel="stylesheet" href="theme/tokens.css">
+<link rel="stylesheet" href="theme/bundle.css">
+<style>
+  html, body { height: 100%; }
+  .gl-stage { min-height: 100vh; --sky-y: 24%; }
+  .gl-keyrow { --k: clamp(88px, 11vw, 150px); }
+  .gl-hero { min-height: 100vh; box-sizing: border-box; justify-content: center; }
+  /* Optional rendered intro (tier 2): <video class="intro" src="intro.webm" autoplay muted playsinline></video>
+     Black must be exactly #000000; cross-fade it out when the check finishes. */
+  .intro { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: screen; transition: opacity 600ms; }
+</style>
+</head>
+<body>
+<main class="gl-stage gl-grain" style="--sky-y:24%">
+  <section class="gl-hero">
+    <div class="gl-keyrow" id="row" role="toolbar" aria-label="Modes">
+      <span class="gl-rowbloom" aria-hidden="true"></span>
+    <div class="gl-keyslot"><button class="gl-key" data-i="0" aria-label="History: what changed since earlier boots" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5A8 8 0 1 1 4 13"/><path d="M4 5v4.5h4.5"/><path d="M12 8v4.5l3 1.8"/></svg></button><span class="gl-keylabel">History</span></div>
+    <div class="gl-keyslot"><button class="gl-key" data-i="1" aria-label="Plain view" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 19 6v5.6c0 4.3-2.9 7.7-7 9.2-4.1-1.5-7-4.9-7-9.2V6l7-2.8Z"/><path d="m8.8 12.2 2.3 2.3 4.2-4.6"/></svg></button><span class="gl-keylabel">Plain</span></div>
+    <div class="gl-keyslot"><button class="gl-key" data-i="2" aria-label="Verdict, run the check (your logo goes here)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v8"/><path d="M7 6.6a7.5 7.5 0 1 0 10 0"/></svg></button><span class="gl-keylabel">Verdict</span></div>
+    <div class="gl-keyslot"><button class="gl-key" data-i="3" aria-label="Expert view" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="1.6"/><rect x="10" y="10" width="4" height="4" rx=".6"/><path d="M10 3.5v3M14 3.5v3M10 17.5v3M14 17.5v3M3.5 10h3M3.5 14h3M17.5 10h3M17.5 14h3"/></svg></button><span class="gl-keylabel">Expert</span></div>
+    <div class="gl-keyslot"><button class="gl-key" data-i="4" aria-label="What-if: predict an update" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20.5V15a5 5 0 0 1 5-5h7.5"/><path d="m15.5 7 3 3-3 3"/><path d="M6 11V4" stroke-dasharray="1.6 2.6"/></svg></button><span class="gl-keylabel">What-if</span></div>
+    </div>
+    <p class="gl-hero-eyebrow" id="eyebrow">This boot · 30 Nov 2026</p>
+    <h1 class="display-xl">Booted securely. Not ready for 2026.</h1>
+    <p class="lead">Nothing has been tampered with, but this laptop is missing Microsoft's 2023 certificates.</p>
+    <div class="gl-hero-actions">
+      <button class="gl-btn gl-btn--primary">Show what to do</button>
+      <button class="gl-btn gl-btn--secondary">Expert view</button>
+    </div>
+  </section>
+</main>
+<script>
+(function(){
+  var row=document.getElementById('row'), keys=[].slice.call(row.querySelectorAll('.gl-key')), bloom=row.querySelector('.gl-rowbloom');
+  var eyebrow=document.getElementById('eyebrow');
+  var names=['History · what changed','Plain view','This boot · 30 Nov 2026','Expert view','What-if · before you update'];
+  var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function light(n){
+    keys.forEach(function(k,i){
+      var d=Math.abs(i-n);
+      k.dataset.state=d===0?'lit':d===1?'near':'far';
+      if(d===0){delete k.dataset.light;}else{k.dataset.light=i<n?'right':'left';}
+      k.setAttribute('aria-pressed', d===0?'true':'false');
+      k.tabIndex=d===0?0:-1;
+    });
+    var r=row.getBoundingClientRect(), b=keys[n].getBoundingClientRect();
+    bloom.style.left=(b.left+b.width/2-r.left)+'px';
+    eyebrow.textContent=names[n];
+    current=n;
+  }
+  var current=2;
+  keys.forEach(function(k,i){
+    k.addEventListener('click',function(){light(i);});
+    if(!reduce){
+      k.addEventListener('pointermove',function(e){var b=k.getBoundingClientRect();var x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;k.style.setProperty('--ry',(x*16)+'deg');k.style.setProperty('--rx',(-y*16)+'deg');});
+      k.addEventListener('pointerleave',function(){k.style.setProperty('--ry','0deg');k.style.setProperty('--rx','0deg');});
+    }
+  });
+  row.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){var n=Math.max(0,Math.min(keys.length-1,current+(e.key==='ArrowRight'?1:-1)));light(n);keys[n].focus();e.preventDefault();}
+  });
+  light(2); window.addEventListener('resize',function(){light(current);});
+})();</script>
+<script>
+  /* Wire to the report: window.BCIC_REPORT (schema/report.schema.json) fills the headline and copy. */
+  (function(){
+    var r = window.BCIC_REPORT; if (!r) return;
+    var h = document.querySelector('.gl-hero h1'), p = document.querySelector('.gl-hero p.lead');
+    if (r.verdict) { h.textContent = r.verdict.title; p.textContent = r.verdict.plain; }
+  })();
+</script>
+</body>
+</html>

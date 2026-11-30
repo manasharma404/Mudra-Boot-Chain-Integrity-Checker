@@ -1,0 +1,446 @@
+/* bcic Glasslight: component styles. Load after tokens.css. Values come from tokens; motion lives here. */
+
+:root {
+  --dur-press: 120ms;
+  --dur-release: 320ms;
+  --dur-transfer: 420ms;
+  --ease-glass: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+body { margin: 0; background: var(--void); color: var(--ink); font-family: var(--font-sans); }
+
+/* ---------- Stage: the void, the sky bloom, optional film grain ---------- */
+
+.gl-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+.gl-stage::before {                       /* the sky: the lit key's light reaching the top edge */
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: var(--sky-y, 22%);
+  width: 140%;
+  aspect-ratio: 1.6;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side,
+    color-mix(in srgb, var(--glow-600) 55%, transparent) 0%,
+    color-mix(in srgb, var(--glow-800) 45%, transparent) 30%,
+    color-mix(in srgb, var(--glow-900) 30%, transparent) 52%,
+    color-mix(in srgb, var(--glow-950) 18%, transparent) 70%,
+    transparent 100%);
+  pointer-events: none;
+}
+.gl-grain::after {                        /* film grain, as in the Tron credits reference */
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+}
+
+/* ---------- Keycap ---------- */
+
+.gl-key {
+  --k: var(--key-md);
+  --light-dir: 0deg;                      /* set by data-light="left|right"; top by default */
+  --rim-mix: 22%;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--k);
+  height: var(--k);
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--k) * 0.25);
+  color: var(--glow-200);
+  background:
+    radial-gradient(120% 90% at 50% 0%, var(--void-lift) 0%, var(--void-raised) 55%, var(--void) 100%);
+  box-shadow: var(--shadow-key-rest);
+  cursor: pointer;
+  opacity: var(--falloff-0);
+  transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ty, 0px)) scale(var(--sc, 1));
+  transition:
+    transform var(--dur-release) var(--ease-glass),
+    box-shadow var(--dur-transfer) var(--ease-glass),
+    opacity var(--dur-transfer) var(--ease-glass),
+    filter var(--dur-transfer) var(--ease-glass),
+    background var(--dur-transfer) var(--ease-glass),
+    color var(--dur-transfer) var(--ease-glass);
+}
+.gl-key::before {                         /* the glass thickness: an inner bevel with a top sheen */
+  content: "";
+  position: absolute;
+  inset: 7%;
+  border-radius: calc(var(--k) * 0.19);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--halo) 7%, transparent), transparent 45%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rim) 9%, transparent);
+  pointer-events: none;
+}
+.gl-key::after {                          /* rim light: a gradient border brightest where the light is */
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(from calc(var(--light-dir) - 90deg),
+    transparent 0deg,
+    color-mix(in srgb, var(--rim) var(--rim-mix), transparent) 90deg,
+    transparent 180deg,
+    transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.gl-key svg,
+.gl-key img {
+  position: relative;
+  width: 44%;
+  height: 44%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--glow-400) 70%, transparent));
+}
+
+.gl-key[data-light="right"] { --light-dir: 90deg; --spill-x: 100%; }
+.gl-key[data-light="left"] { --light-dir: 270deg; --spill-x: 0%; }
+.gl-key[data-state="near"] {
+  --rim-mix: 90%;
+  background:
+    radial-gradient(75% 95% at var(--spill-x, 50%) 50%, color-mix(in srgb, var(--glow-600) 30%, transparent), transparent 75%),
+    radial-gradient(120% 90% at 50% 0%, var(--void-lift) 0%, var(--void-raised) 55%, var(--void) 100%);
+  box-shadow: var(--shadow-key-near);
+  opacity: var(--falloff-1);
+}
+.gl-key[data-state="far"] {
+  --rim-mix: 40%;
+  opacity: var(--falloff-2);
+  filter: blur(var(--blur-far));
+}
+.gl-key[data-state="lit"] {
+  --rim-mix: 100%;
+  --light-dir: 0deg;
+  z-index: 2;
+  color: var(--white-hot);
+  background:
+    radial-gradient(circle at 50% 46%,
+      var(--white-hot) 0%, var(--halo) 11%, var(--glow-200) 24%,
+      var(--glow-400) 40%, var(--signal) 62%, var(--glow-700) 100%);
+  box-shadow: var(--shadow-key-lit);
+}
+.gl-key[data-state="lit"]::before {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--white-hot) 32%, transparent), transparent 42%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--halo) 45%, transparent);
+}
+.gl-key[data-state="lit"] svg,
+.gl-key[data-state="lit"] img {
+  stroke-width: 2;
+  filter: drop-shadow(0 0 2px var(--white-hot)) drop-shadow(0 0 10px var(--halo)) drop-shadow(0 0 22px var(--glow-200));
+}
+
+.gl-key:hover { --sc: 1.02; }
+.gl-key:hover:not([data-state="lit"]) { --rim-mix: 90%; }
+.gl-key:active {
+  --ty: 2px;
+  --sc: 0.98;
+  transition-duration: var(--dur-press);
+  filter: brightness(1.15);
+}
+.gl-key:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus), var(--shadow-key-rest);
+}
+.gl-key[data-state="lit"]:focus-visible { box-shadow: var(--shadow-focus), var(--shadow-key-lit); }
+.gl-key[data-size="sm"] { --k: var(--key-sm); }
+.gl-key[data-size="lg"] { --k: var(--key-lg); }
+
+/* ---------- Key row: one light, falling off with distance ---------- */
+
+.gl-keyrow {
+  --k: var(--key-md);
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--k) * 0.28);
+  padding: calc(var(--k) * 0.4) 0;
+}
+.gl-keyrow .gl-key { --k: inherit; }
+.gl-keyslot {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+}
+.gl-keylabel {
+  font-family: var(--font-label);
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  transition: color var(--dur-transfer) var(--ease-glass), opacity var(--dur-transfer) var(--ease-glass);
+}
+.gl-keyslot:has([data-state="lit"]) .gl-keylabel { color: var(--halo); }
+.gl-keyslot:has([data-state="far"]) .gl-keylabel { opacity: var(--falloff-2); }
+.gl-rowbloom {                            /* one bloom, moved under the lit key */
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: var(--bloom-x, 50%);
+  width: calc(var(--k) * 4.4);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side,
+    color-mix(in srgb, var(--glow-400) 78%, transparent) 0%,
+    color-mix(in srgb, var(--signal) 52%, transparent) 28%,
+    color-mix(in srgb, var(--glow-700) 34%, transparent) 52%,
+    color-mix(in srgb, var(--glow-900) 18%, transparent) 72%,
+    transparent 100%);
+  filter: blur(calc(var(--k) * 0.12));
+  transition: left var(--dur-transfer) var(--ease-glass);
+  animation: gl-breathe 4s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes gl-breathe {
+  0%, 100% { opacity: 0.86; }
+  50% { opacity: 1; }
+}
+
+/* ---------- Hero ---------- */
+
+.gl-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: var(--space-16) var(--space-6) var(--space-16);
+}
+.gl-hero .gl-keyrow { margin-bottom: var(--space-12); }
+.gl-hero-eyebrow {
+  font-family: var(--font-label);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--glow-300);
+  margin: 0 0 var(--space-4);
+}
+.gl-hero h1 { margin: 0; color: var(--ink); max-width: 14ch; text-wrap: balance; }
+.gl-hero p { margin: var(--space-4) 0 0; color: var(--ink-muted); max-width: 30ch; text-wrap: balance; }
+.gl-hero-actions { display: flex; gap: var(--space-2); justify-content: center; margin-top: var(--space-8); }
+
+/* ---------- Buttons ---------- */
+
+.gl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  font: 500 14px/1 var(--font-sans);
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-glass), box-shadow var(--dur-release) var(--ease-glass), background var(--dur-release) var(--ease-glass);
+}
+.gl-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.gl-btn--primary { background: var(--button-primary); color: var(--on-button-primary); }
+.gl-btn--primary:hover { box-shadow: 0 0 28px color-mix(in srgb, var(--halo) 40%, transparent); }
+.gl-btn--secondary { background: var(--button-secondary); color: var(--on-button-secondary); }
+.gl-btn--secondary:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.gl-btn--glass {
+  background: color-mix(in srgb, var(--void-lift) 65%, transparent);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+  backdrop-filter: blur(14px);
+}
+.gl-btn--glass:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.gl-btn:hover { transform: translateY(-1px); }
+.gl-btn:active { transform: translateY(1px); }
+.gl-btn:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
+.gl-btn[disabled] { opacity: var(--falloff-2); pointer-events: none; }
+
+/* ---------- Mode nav: the glass pill ---------- */
+
+.gl-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--void-lift) 72%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line), 0 12px 30px color-mix(in srgb, var(--void) 70%, transparent);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+.gl-nav-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 9px 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-muted);
+  font: 500 13px/1 var(--font-sans);
+  cursor: pointer;
+  transition: color var(--dur-release) var(--ease-glass), background var(--dur-release) var(--ease-glass), box-shadow var(--dur-release) var(--ease-glass);
+}
+.gl-nav-item svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.gl-nav-item:hover { color: var(--ink); }
+.gl-nav-item[aria-current="page"] {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--signal) 38%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rim) 45%, transparent), 0 0 18px color-mix(in srgb, var(--signal) 55%, transparent);
+}
+.gl-nav-item:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
+.gl-nav-mark { --k: 30px; margin: 0 var(--space-1); }
+
+/* ---------- Severity ---------- */
+
+[data-sev="ok"] { --sev: var(--ok); }
+[data-sev="warn"] { --sev: var(--warn); }
+[data-sev="danger"] { --sev: var(--danger); }
+[data-sev="info"] { --sev: var(--info); }
+
+.gl-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px 5px 7px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--sev) 10%, var(--void));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sev) 45%, transparent);
+  color: var(--sev);
+  font: 400 10px/1 var(--font-label);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.gl-badge svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Verdict ---------- */
+
+.gl-verdict { max-width: 640px; margin: 0 auto; text-align: center; }
+.gl-verdict .gl-badge { margin-bottom: var(--space-4); }
+.gl-verdict h2 { margin: 0; color: var(--ink); text-wrap: balance; }
+.gl-verdict p { margin: var(--space-4) auto 0; max-width: 52ch; color: var(--ink-muted); text-wrap: pretty; }
+.gl-verdict-counts { display: flex; justify-content: center; gap: var(--space-6); margin-top: var(--space-6); }
+.gl-count { display: grid; gap: 2px; justify-items: center; }
+.gl-count b { font: 600 28px/1 var(--font-sans); color: var(--sev); font-variant-numeric: tabular-nums; }
+.gl-count span { font: 400 10px/1.4 var(--font-label); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-faint); }
+
+/* ---------- Finding card ---------- */
+
+.gl-card {
+  position: relative;
+  padding: var(--space-6);
+  border-radius: var(--radius-md);
+  background: var(--void-raised);
+  box-shadow: var(--shadow-panel);
+}
+.gl-card::before {                        /* a light line along the top edge, in the severity colour */
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--space-6);
+  right: var(--space-6);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--sev, var(--rim)), transparent);
+  box-shadow: 0 0 10px var(--sev, var(--rim));
+}
+.gl-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
+.gl-card h3 { margin: var(--space-3) 0 0; color: var(--ink); }
+.gl-card p { margin: var(--space-2) 0 0; color: var(--ink-muted); }
+.gl-card-id { font: 400 12px/1 var(--font-mono); color: var(--ink-faint); }
+.gl-fix { margin: var(--space-4) 0 0; padding: 0; list-style: none; counter-reset: fix; display: grid; gap: var(--space-2); }
+.gl-fix li { counter-increment: fix; display: grid; grid-template-columns: 22px 1fr; gap: var(--space-2); color: var(--ink); font-size: 14px; line-height: 20px; }
+.gl-fix li::before { content: counter(fix, decimal-leading-zero); font: 400 12px/20px var(--font-mono); color: var(--glow-300); }
+.gl-evidence { margin: var(--space-4) 0 0; padding-top: var(--space-4); border-top: 1px solid var(--line); display: grid; grid-template-columns: max-content 1fr; gap: 6px var(--space-4); }
+.gl-evidence dt { font: 400 10px/18px var(--font-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+.gl-evidence dd { margin: 0; font: 400 12px/18px var(--font-mono); color: var(--glow-200); overflow-wrap: anywhere; }
+
+/* ---------- Witness panel: cross-examination ---------- */
+
+.gl-witness {
+  display: grid;
+  grid-template-columns: minmax(160px, 220px) 1fr max-content;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--line);
+}
+.gl-witness-fact { color: var(--ink); font-size: 14px; line-height: 20px; }
+.gl-witness-fact small { display: block; margin-top: 2px; font: 400 10px/1.4 var(--font-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+.gl-sources { display: flex; align-items: center; min-width: 0; }
+.gl-source {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--void-lift);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sev, var(--rim)) 40%, transparent);
+  font: 400 11px/1.3 var(--font-mono);
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gl-source b { display: block; font-weight: 500; color: var(--ink); }
+.gl-link {                                /* the light line between two witnesses */
+  flex: 1 0 18px;
+  height: 1px;
+  background: var(--sev, var(--rim));
+  box-shadow: 0 0 6px var(--sev, var(--rim));
+}
+.gl-witness[data-sev="danger"] .gl-link {
+  background: repeating-linear-gradient(90deg, var(--danger) 0 4px, transparent 4px 9px);
+  box-shadow: none;
+}
+
+/* ---------- PCR table (expert) ---------- */
+
+.gl-table { width: 100%; border-collapse: collapse; font: 400 12px/18px var(--font-mono); }
+.gl-table th {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font: 400 10px/1.4 var(--font-label);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.gl-table td { padding: 8px 10px; border-bottom: 1px solid color-mix(in srgb, var(--rim) 8%, transparent); color: var(--ink-muted); }
+.gl-table td.gl-hex { color: var(--glow-200); letter-spacing: 0.02em; }
+.gl-table tbody tr:hover td { background: color-mix(in srgb, var(--glow-800) 40%, transparent); }
+.gl-table .gl-badge { font-size: 9px; padding: 4px 7px 4px 6px; }
+
+/* ---------- Tron details ---------- */
+
+.gl-credit {
+  font: 400 10px/15px var(--font-label);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  text-align: center;
+}
+.gl-rule { height: 1px; border: 0; background: linear-gradient(90deg, transparent, var(--line-strong), transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .gl-key, .gl-btn, .gl-nav-item, .gl-keylabel, .gl-rowbloom { transition: none !important; animation: none !important; }
+  .gl-key { --rx: 0deg !important; --ry: 0deg !important; }
+}
