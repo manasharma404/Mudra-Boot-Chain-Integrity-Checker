@@ -351,3 +351,14 @@ MB.UNKNOWN:
   fix: []
   plain: The start-up record contains entries of a kind bcic does not recognise. They are still checked against the security chip.
   title: Unrecognised start-up entries
+W4.ESP@changed:
+  draft: true
+  fix:
+  - If you just updated your boot loader or kernel, this is expected until the next start. If you did not, find out what changed these files.
+  plain: Some boot programs on disk are different from the ones that ran when this computer started.
+  title: Boot programs changed since start-up
+W4.ESP@notfound:
+  draft: true
+  fix: []
+  plain: The programs the firmware ran at start-up are not on the boot partition bcic copied, so it could not compare them. Some are built into the firmware.
+  title: Boot programs not found on disk

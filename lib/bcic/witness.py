@@ -15,7 +15,8 @@ from dataclasses import dataclass, field
 from bcic.checks.rollover import trusted_ids
 from bcic.findings import Evidence, Finding, Texts, make
 from bcic.model import Model
-from bcic.parsers.eventlog import EV_EFI_VARIABLE_DRIVER_CONFIG, EV_IPL
+from bcic.parsers import pe
+from bcic.parsers.eventlog import EV_EFI_BOOT_SERVICES_APPLICATION, EV_EFI_VARIABLE_DRIVER_CONFIG, EV_IPL
 
 CAT = "witness"
 POLICY = ("PK", "KEK", "db", "dbx")
@@ -55,7 +56,7 @@ def evaluate(m: Model, texts: Texts, found: list[Finding]) -> tuple[list[Witness
         return [], []
     witnesses: list[Witness] = []
     findings: list[Finding] = []
-    for fn in (_w1, _w2, _w3, _w5, _w6, _w8):
+    for fn in (_w1, _w2, _w3, _w4, _w5, _w6, _w8):
         w, fs = fn(m, texts, found)
         if w:
             witnesses.append(w)
@@ -157,6 +158,53 @@ def _w3(m: Model, texts: Texts, found) -> tuple[Witness | None, list[Finding]]:
     srcs = [_src("Event log replay", f"PCRs 0-7 recomputed in {', '.join(sorted({r.bank for r in low}))}", "boot"),
             _src("TPM PCR values", f"{ok} of {len(low)} equal the replay", "now")]
     return Witness("W3", "The boot record is complete and unaltered", ok == len(low), srcs, "MB.REPLAY"), []
+
+
+# --- W4: the boot programs on disk are the ones that ran ----------------------------------------------
+
+def esp_hashes(m: Model, banks: list[str]) -> dict[str, dict[str, bytes]]:
+    """ESP path (as in the bundle, without esp/files/) -> bank -> Authenticode hash."""
+    out = {}
+    for rel in m.bundle.list("esp/files/"):
+        data = m.bundle.read(rel)
+        img = pe.parse(data)
+        if img.ranges:
+            out[rel[len("esp/files/"):]] = {b: d for b in banks if (h := _hash(b)) and (d := img.authenticode(data, {"sm3_256": "sm3"}.get(b, b)))}
+    return out
+
+
+def _w4(m: Model, texts: Texts, found) -> tuple[Witness | None, list[Finding]]:
+    events = [e for e in (m.log.events if m.log else []) if e.pcr == 4 and e.type == EV_EFI_BOOT_SERVICES_APPLICATION]
+    if not events or not m.bundle.list("esp/files/"):
+        return None, []
+    banks = sorted({b for e in events for b in e.digests})
+    files = esp_hashes(m, banks)
+    same, changed, missing, ev = [], [], [], []
+    for e in events:
+        path = e.decoded.get("file_path")
+        hits = [p for p, hs in files.items() if any(hs.get(b) == d for b, d in e.digests.items())]
+        label = path or f"event {e.index} (no file path: loaded from memory or firmware)"
+        if hits:
+            same.append(label)
+            ev.append(Evidence(label, f"same Authenticode hash as {', '.join(hits)}", "eventlog PCR 4 / esp"))
+        elif path and (p := path.replace("\\", "/").lstrip("/").lower()) in {k.lower() for k in files}:
+            changed.append(label)
+            ev.append(Evidence(label, "file on the ESP differs from what booted", "eventlog PCR 4 / esp"))
+        else:
+            missing.append(label)
+            ev.append(Evidence(label, "not found on the ESP", "eventlog PCR 4"))
+    srcs = [_src("Authenticode hash of each ESP file", f"{len(files)} programs hashed", "now"),
+            _src("PCR 4 digests", f"{len(events)} boot programs measured, {len(same)} found on disk", "boot")]
+    expert = (f"{len(same)} of {len(events)} PCR 4 programs found on the ESP with the same hash"
+              + (f"; changed since boot: {', '.join(changed)}" if changed else "")
+              + (f"; not on the ESP: {', '.join(missing)}" if missing else "") + ".")
+    if changed:
+        f = make("W4.ESP", "amber", CAT, texts, expert, variant="changed", evidence=ev, witnesses=["W4"])
+    elif same:
+        f = make("W4.ESP", "green", CAT, texts, expert, evidence=ev, witnesses=["W4"])
+    else:
+        f = make("W4.ESP", "info", CAT, texts, expert, variant="notfound", evidence=ev, witnesses=["W4"])
+    return Witness("W4", "The boot programs on disk are the ones that ran", not changed if same else None, srcs, f.id), [f]
 
 
 # --- W5: Machine Owner Keys, W6: SBAT level ------------------------------------------------------------

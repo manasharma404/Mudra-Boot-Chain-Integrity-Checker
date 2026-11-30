@@ -8,7 +8,7 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y shellcheck bats tpm2-tools openssl \
+          sudo apt-get install -y shellcheck bats tpm2-tools openssl sbsigntool systemd-boot-efi \
             python3-cryptography python3-yaml python3-pytest python3-hypothesis python3-jsonschema
       - name: Lint shell (prototypes are kept as written in the labs)
         run: find . -name '*.sh' -not -path './prototypes/*' -print0 | xargs -0 -r shellcheck -S warning
@@ -25,7 +25,7 @@ jobs:
       - name: Install tools
         run: |
           pacman -Syu --noconfirm --needed git python python-cryptography python-yaml python-pytest \
-            python-hypothesis python-jsonschema bats shellcheck tpm2-tools openssl
+            python-hypothesis python-jsonschema bats shellcheck tpm2-tools openssl sbsigntools
       - uses: actions/checkout@v5
       - name: Python tests (fixtures only; no hardware)
         run: python -m pytest -q

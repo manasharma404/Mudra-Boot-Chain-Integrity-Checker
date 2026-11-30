@@ -58,6 +58,28 @@ def test_capture_report_validates(path: Path) -> None:
 
 
 @pytest.mark.parametrize("path", FOUND, ids=lambda p: p.name)
+def test_firmware_agrees_with_our_authenticode_hash(path: Path) -> None:
+    """The firmware is the oracle: for every boot program on the ESP that PCR 4 recorded,
+    our Authenticode hash must equal the firmware's digest (W4)."""
+    from bcic.parsers import pe
+    from bcic.parsers.eventlog import EV_EFI_BOOT_SERVICES_APPLICATION
+    b = bundle.load(path)
+    data = b.read("eventlog/binary_bios_measurements")
+    if data is None or not b.list("esp/files/"):
+        pytest.skip("capture has no event log or no ESP files")
+    log = parse(data)
+    measured = {d for e in log.events if e.pcr == 4 and e.type == EV_EFI_BOOT_SERVICES_APPLICATION
+                for d in e.digests.values()}
+    for e in log.events:
+        if e.pcr == 4 and e.type == EV_EFI_BOOT_SERVICES_APPLICATION and e.decoded.get("file_path"):
+            rel = "esp/files/" + e.decoded["file_path"].replace("\\", "/").lstrip("/")
+            match = {r.lower(): r for r in b.list("esp/files/")}.get(rel.lower())
+            if match:
+                blob = b.read(match)
+                assert pe.parse(blob).authenticode(blob) in measured, match
+
+
+@pytest.mark.parametrize("path", FOUND, ids=lambda p: p.name)
 def test_capture_signature_databases_parse(path: Path) -> None:
     b = bundle.load(path)
     for name in ("PK", "KEK", "db", "dbx"):
