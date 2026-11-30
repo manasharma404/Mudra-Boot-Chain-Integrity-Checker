@@ -125,13 +125,16 @@ def _sbat(m: Model, texts: Texts) -> list[Finding]:
     var = m.vars.get("SbatLevelRT")
     if var is None:
         return []
-    text = var.data.decode("utf-8", "replace")
-    first = text.splitlines()[0] if text else ""
-    level = first.split(",")[2] if first.startswith("sbat,") and first.count(",") >= 2 else "unknown"
-    entries = [line for line in text.splitlines()[1:] if line.strip()]
-    return [make("RO.SBAT", "info", CAT, texts, f"SbatLevelRT {first!r}: level {level}, "
-                 f"{len(entries)} component rule(s): {', '.join(entries) or 'none'}.",
-                 params={"level": level}, evidence=[Evidence("SbatLevelRT", text.strip(), "efivars/SbatLevelRT")])]
+    from bcic.parsers import sbat
+    s = sbat.parse(var.data)
+    level = s.version or "unknown"
+    rules = [f"{k},{v}" for k, v in s.entries.items() if k != "sbat"]
+    expert = f"SbatLevelRT level {level}, {len(rules)} component rule(s): {', '.join(rules) or 'none'}."
+    if s.problems:
+        expert += " Unreadable lines: " + "; ".join(s.problems) + "."
+    text = var.data.decode("utf-8", "replace").strip()
+    return [make("RO.SBAT", "info", CAT, texts, expert, params={"level": level},
+                 evidence=[Evidence("SbatLevelRT", text, "efivars/SbatLevelRT")])]
 
 
 def _nvram(m: Model, texts: Texts) -> list[Finding]:
