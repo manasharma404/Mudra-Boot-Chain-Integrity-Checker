@@ -1,6 +1,9 @@
 /* Mudra report: the owner's changes on top of the Glasslight theme (ui/DESIGN.md).
    Loaded after theme/bundle.css. Glow, grain, breathing and tilt stay exactly as the theme has them. */
 
+/* The theme gives sections display:flex/grid, which would override the hidden attribute. */
+[hidden] { display: none !important; }
+
 /* ---------- Sentence case: every uppercase tracked label becomes Geist ---------- */
 
 .label, .credit, .gl-keylabel, .gl-hero-eyebrow, .gl-count span, .gl-evidence dt,

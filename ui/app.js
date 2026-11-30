@@ -194,14 +194,21 @@
     views[mode](r).forEach(function (n) { box.appendChild(n); });
   }
 
+  // r may be null (the page opened straight from disk, with no report): the keys still light,
+  // and the page says how to get a report instead of rendering one.
   function start(r) {
-    var v = r.verdict;
-    document.getElementById("headline").textContent = v.title;
-    document.getElementById("lead").textContent = v.plain;
-    var cap = (r.source || {}).captured_utc || r.generated_utc;
+    if (r) {
+      document.getElementById("headline").textContent = r.verdict.title;
+      document.getElementById("lead").textContent = r.verdict.plain;
+      document.getElementById("credit").textContent = "Mudra · bcic " + r.tool.version + " · read-only · report made " + when(r.generated_utc);
+    } else {
+      document.getElementById("headline").textContent = "No report loaded";
+      document.getElementById("lead").textContent = "Open a report made with bcic report, or the Mudra app.";
+      document.getElementById("report").hidden = true;
+    }
+    var cap = r ? ((r.source || {}).captured_utc || r.generated_utc) : null;
     var eyebrow = document.getElementById("eyebrow");
     var names = { history: "History", plain: "Plain view", verdict: "This boot" + (cap ? " · " + when(cap) : ""), expert: "Expert view", whatif: "What-if" };
-    document.getElementById("credit").textContent = "Mudra · bcic " + r.tool.version + " · read-only · report made " + when(r.generated_utc);
 
     // The theme's key-row script (ui/hero.html), extended to switch the view below.
     var row = document.getElementById("row"), keys = [].slice.call(row.querySelectorAll(".gl-key")), bloom = row.querySelector(".gl-rowbloom");
@@ -218,7 +225,7 @@
       bloom.style.left = (b.left + b.width / 2 - rr.left) + "px";
       eyebrow.textContent = names[MODES[n]];
       current = n;
-      show(r, MODES[n]);
+      if (r) show(r, MODES[n]);
     }
     keys.forEach(function (k, i) {
       k.addEventListener("click", function () { light(i); });
@@ -235,7 +242,7 @@
     document.getElementById("go-expert").addEventListener("click", function () { go(3); });
     var linked = MODES.indexOf((location.hash || "").slice(1));   // #plain, #expert ... open that view
     light(linked >= 0 ? linked : 2);
-    if (linked >= 0) document.getElementById("report").scrollIntoView();
+    if (linked >= 0 && !document.getElementById("top").hidden) document.getElementById("report").scrollIntoView();
     window.addEventListener("hashchange", function () {
       var n = MODES.indexOf(location.hash.slice(1));
       if (n >= 0) go(n);
@@ -255,8 +262,12 @@
     setTimeout(function () { if (document.body.contains(v) && v.hidden) v.remove(); }, 1500);
   }
 
+  // ?report-only hides the hero: for printing and for screenshots of a view.
+  if (/[?&]report-only\b/.test(location.search)) {
+    document.getElementById("top").hidden = true;
+    document.querySelector(".brand").hidden = true;
+  }
   if (window.BCIC_REPORT) start(window.BCIC_REPORT);
-  else fetch("../schema/sample-report.json").then(function (x) { return x.json(); }).then(start).catch(function () {
-    document.getElementById("headline").textContent = "No report loaded";
-  });
+  else if (location.protocol === "file:") start(null);   // browsers refuse to load files next to a file:// page
+  else fetch("../schema/sample-report.json").then(function (x) { return x.json(); }).then(start).catch(function () { start(null); });
 })();
