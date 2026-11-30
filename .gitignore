@@ -10,3 +10,5 @@ vm/run-*/
 vm/share/
 vm/work/
 demo/
+
+docs/PROMPTS.md
