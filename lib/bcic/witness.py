@@ -179,12 +179,16 @@ def _w4(m: Model, texts: Texts, found) -> tuple[Witness | None, list[Finding]]:
         return None, []
     banks = sorted({b for e in events for b in e.digests})
     files = esp_hashes(m, banks)
-    same, changed, missing, ev = [], [], [], []
+    same, changed, missing, builtin, ev = [], [], [], [], []
     for e in events:
         path = e.decoded.get("file_path")
         hits = [p for p, hs in files.items() if any(hs.get(b) == d for b, d in e.digests.items())]
         label = path or f"event {e.index} (no file path: loaded from memory or firmware)"
-        if hits:
+        if e.decoded.get("firmware_volume"):        # from the firmware's own flash: never on the ESP
+            builtin.append(f"event {e.index}")
+            ev.append(Evidence(f"event {e.index}", "built into the firmware (firmware volume), not a file on the ESP",
+                               "eventlog PCR 4"))
+        elif hits:
             same.append(label)
             ev.append(Evidence(label, f"same Authenticode hash as {', '.join(hits)}", "eventlog PCR 4 / esp"))
         elif path and (p := path.replace("\\", "/").lstrip("/").lower()) in {k.lower() for k in files}:
@@ -198,17 +202,27 @@ def _w4(m: Model, texts: Texts, found) -> tuple[Witness | None, list[Finding]]:
     # (an update waiting for the next restart). Say whether the firmware would accept the new one.
     from bcic.predict import is_kernel
     measured = {d for e in events for d in e.digests.values()}
-    if any(lbl.startswith("event ") for lbl in missing):
+    pathless = [lbl for lbl in missing if lbl.startswith("event ")]
+    if pathless:
         for name, hs in files.items():
             if is_kernel(name) and not set(hs.values()) & measured:
-                changed.append(f"{name} (on disk now, not the kernel this boot ran: probably an update waiting for a restart)")
+                old = pathless.pop() if pathless else None   # the booted kernel it replaced: one story, not two
+                if old:
+                    missing.remove(old)
+                    ev = [Evidence(x.label, f"the kernel this boot ran; {name} on the ESP has replaced it", x.source)
+                          if x.label == old else x for x in ev]
+                changed.append(f"{name} (on disk now, not the kernel this boot ran"
+                               + (f", {old.split(' (')[0]}" if old else "") + ": probably an update waiting for a restart)")
                 ev.append(Evidence(name, "kernel on the ESP matches no PCR 4 measurement of this boot; " + _next_boot(m, name),
                                    "esp / eventlog PCR 4"))
+    on_disk = len(events) - len(builtin)
     srcs = [_src("Authenticode hash of each ESP file", f"{len(files)} programs hashed", "now"),
-            _src("PCR 4 digests", f"{len(events)} boot programs measured, {len(same)} found on disk", "boot")]
-    expert = (f"{len(same)} of {len(events)} PCR 4 programs found on the ESP with the same hash"
+            _src("PCR 4 digests", f"{on_disk} boot programs from disk measured, {len(same)} found unchanged"
+                 + (f"; {len(builtin)} built into the firmware" if builtin else ""), "boot")]
+    expert = (f"{len(same)} of {on_disk} PCR 4 programs from disk found on the ESP with the same hash"
               + (f"; changed since boot: {', '.join(changed)}" if changed else "")
-              + (f"; not on the ESP: {', '.join(missing)}" if missing else "") + ".")
+              + (f"; not on the ESP: {', '.join(missing)}" if missing else "")
+              + (f"; built into the firmware, so never on the ESP: {', '.join(builtin)}" if builtin else "") + ".")
     if changed:
         f = make("W4.ESP", "amber", CAT, texts, expert, variant="changed", evidence=ev, witnesses=["W4"])
     elif same:

@@ -141,3 +141,21 @@ def test_w4_kernel_replaced_since_boot(tmp_path: Path) -> None:
     f = by_id(run(tmp_path, files)[0])["W4.ESP"]
     assert f["severity"] == "amber" and "vmlinuz-linux" in f["expert"]
     assert any("next boot" in e["value"] for e in f["evidence"])
+    assert "not on the ESP" not in f["expert"]                 # the replaced kernel is told once, as replaced
+
+
+@needs_stub
+def test_w4_firmware_program_is_not_missing(tmp_path: Path) -> None:
+    # The teammate's Dell: event 43 comes from the firmware volume (device path 4/7 then 4/6).
+    data = STUB.read_bytes()
+    h = pe.parse(data).authenticode(data)
+    dp = (struct.pack("<BBH", 4, 7, 20) + bytes(16) + struct.pack("<BBH", 4, 6, 20) + bytes(16)
+          + struct.pack("<BBH", 0x7F, 0xFF, 4))
+    fw = agile_event(4, 0x80000003, [(0x000B, hashlib.sha256(b"dell").digest())],
+                     struct.pack("<QQQQ", 0x1000, 0x2000, 0, len(dp)) + dp)
+    files = w4_files(data, data)
+    files["eventlog/binary_bios_measurements"] = spec_id([(0x000B, 32)]) + fw + image_event("\\EFI\\test\\boot.efi", h)
+    f = by_id(run(tmp_path, files)[0])["W4.ESP"]
+    assert f["severity"] == "green"
+    assert "1 of 1 PCR 4 programs from disk" in f["expert"] and "built into the firmware" in f["expert"]
+    assert "not on the ESP" not in f["expert"]
