@@ -24,7 +24,7 @@ Verify how this Linux machine booted, explain it in plain words and in full deta
 | `bcic app [REPORT.json]` | no | Desktop window; defaults to the latest boot's report |
 | `bcic notify` | no | Desktop notification with the latest verdict; "Open report" starts the app |
 | `bcic history list\|diff\|verify` | no | Per-boot history, event-level differences, hash-chain verification |
-| `bcic predict BUNDLE --update FILE` | no | Predict PCR 7 and its consequences if an update file were applied |
+| `bcic predict BUNDLE --scenario NAME\|--update FILE` | no | Predict PCR 7, start-up and disk unlocking if an update were installed |
 | `bcic fleet REPORT...` | no | One table across many machines' reports |
 
 Exit codes: 0 green, 1 amber, 2 red, 3 could not analyse. `--json` output validates against `schema/report.schema.json`.

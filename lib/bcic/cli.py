@@ -11,7 +11,7 @@ EXIT_AMBER = 1
 EXIT_RED = 2
 EXIT_COULD_NOT_ANALYSE = 3
 EXIT_USAGE = 64
-EXIT_NOT_BUILT = 69
+EXIT_UNAVAILABLE = 69
 
 # Command list from docs/SPEC.md: (usage, needs root, what it does, block that builds it).
 COMMANDS: list[tuple[str, str, str, str]] = [
@@ -50,7 +50,7 @@ def help_text() -> str:
     lines += [
         "",
         "Exit codes: 0 green, 1 amber, 2 red, 3 could not analyse,",
-        f"            {EXIT_USAGE} bad command line, {EXIT_NOT_BUILT} command not built yet, 77 needs root.",
+        f"            {EXIT_USAGE} bad command line, {EXIT_UNAVAILABLE} a program bcic needs is missing, 77 needs root.",
         "--json output validates against schema/report.schema.json.",
     ]
     return "\n".join(lines)
@@ -386,10 +386,5 @@ def main(argv: list[str] | None = None) -> int:
         from bcic.app import notify
         wrapper = Path(__file__).resolve().parents[2] / "bin" / "bcic"
         return notify(_report_arg(args[1:]), str(wrapper) if wrapper.exists() else "bcic")
-    for usage, _root, _what, block in COMMANDS:
-        if usage.split()[0] == name:
-            print(f"bcic {name}: not built yet (block {block} in docs/PLAN.md).", file=sys.stderr)
-            return EXIT_NOT_BUILT
-
     print(f"bcic: unknown command '{name}'. Run 'bcic --help'.", file=sys.stderr)
     return EXIT_USAGE

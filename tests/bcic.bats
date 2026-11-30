@@ -18,10 +18,17 @@ setup() {
   [ "$status" -eq 64 ]
 }
 
-@test "a command not built yet exits 69 and names its block" {
+@test "every command is built: none says it is not built yet" {
+  for c in check capture analyse report history predict fleet; do
+    run "$BCIC" "$c" --help
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"not built yet"* ]]
+  done
+}
+
+@test "fleet without reports is a usage error" {
   run "$BCIC" fleet
-  [ "$status" -eq 69 ]
-  [[ "$output" == *"block B7"* ]]
+  [ "$status" -eq 64 ]
 }
 
 @test "analyse on a path that does not exist exits 3 and still prints a verdict" {
