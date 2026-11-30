@@ -168,8 +168,61 @@ def history_section(m: Model, texts: Texts, store: Path) -> tuple[dict, list[Fin
     return out, found
 
 
+def prediction_section(m: Model, texts: Texts, name: str, changes: list) -> tuple[dict, list[Finding]]:
+    """H1: what the update would do to PCR 7, to booting and to TPM-unlocked disks."""
+    from bcic import predict as pr
+    from bcic.checks.encryption import tpm_volumes
+
+    p = pr.predict(m, name, changes)
+    found: list[Finding] = []
+    banks = sorted(p.current)
+    changed = [b for b in banks if p.current[b] != p.predicted[b]]
+    what = "; ".join(f"{v}: {a} added, {d} already present" for v, (a, d) in p.changes.items())
+    validated = {True: "the model reproduced this boot's logged approver", False: "the model did NOT reproduce this boot's logged approver",
+                 None: "no boot program on the ESP to check the model against"}[p.model_matches_log]
+    model = f"{pr.MODEL}; {validated}"
+    ev = [Evidence(f"PCR 7 {b}", f"now {p.current[b].hex()} predicted {p.predicted[b].hex()}", "prediction") for b in banks]
+    expert = (f"{name} ({what}). PCR 7 " + ("changes in " + ", ".join(changed) if changed else "stays the same")
+              + f". {model}." + (" " + " ".join(p.notes) if p.notes else ""))
+    found.append(make("H1.PCR7", "info", "prediction", texts, expert, variant=None if changed else "same",
+                      params={"update": name}, evidence=ev))
+
+    blocked = [g for g in p.programs if not g.after[0]]
+    boot_ev = [Evidence(g.name, f"now: {g.now[1].label if g.now[1] else g.now[2]}; after: "
+                        f"{g.after[1].label if g.after[0] and g.after[1] else g.after[2]}", "prediction") for g in p.programs]
+    if blocked:
+        found.append(make("H1.BOOT", "red", "prediction", texts,
+                          "Would no longer be approved: " + "; ".join(f"{g.name} ({g.after[2]})" for g in blocked) + ".",
+                          params={"name": ", ".join(g.name for g in blocked)}, evidence=boot_ev))
+    elif p.programs:
+        found.append(make("H1.BOOT", "green", "prediction", texts,
+                          f"Every boot program on the ESP that PCR 4 recorded stays approved ({len(p.programs)}).",
+                          variant="ok", evidence=boot_ev))
+    else:
+        found.append(make("H1.BOOT", "info", "prediction", texts,
+                          "No boot program from this boot is on the ESP, so approval was not modelled.", variant="unknown"))
+
+    luks = []
+    for dev, toks in tpm_volumes(m).items():
+        pcrs = sorted({p_ for t in toks for p_ in t["pcrs"]})
+        luks.append({"device": dev, "pcrs": pcrs, "affected": bool(changed) and 7 in pcrs})
+    hit = [v["device"] for v in luks if v["affected"]]
+    if hit:
+        found.append(make("H1.LUKS", "amber", "prediction", texts,
+                          f"{', '.join(hit)} unlock with the TPM using PCR 7, which this update changes.",
+                          params={"volumes": hit}))
+    section = {"update": name, "model": model,
+               "pcr7": [{"bank": b, "current": p.current[b].hex(), "predicted": p.predicted[b].hex()} for b in banks],
+               "boot": [{"name": g.name, "approved_by_now": g.now[1].label if g.now[0] and g.now[1] else None,
+                         "approved_by_after": g.after[1].label if g.after[0] and g.after[1] else None,
+                         "boots": g.after[0]} for g in p.programs],
+               "luks": luks}
+    return section, found
+
+
 def analyse(path: str | Path, texts: Texts | None = None,
-            knowledge: certs.Knowledge | None = None, history_dir: Path | None = None) -> tuple[dict, int]:
+            knowledge: certs.Knowledge | None = None, history_dir: Path | None = None,
+            prediction: tuple[str, list] | None = None) -> tuple[dict, int]:
     texts = texts or load_texts()
     knowledge = knowledge or certs.load_knowledge()
     b = bundle.load(path)
@@ -197,6 +250,9 @@ def analyse(path: str | Path, texts: Texts | None = None,
     if history_dir is not None:
         report["history"], found_h = history_section(m, texts, Path(history_dir))
         found += found_h
+    if prediction is not None and m.log is not None:
+        report["prediction"], found_p = prediction_section(m, texts, *prediction)
+        found += found_p
     report["machine"] = _machine(m)
     report["verdict"] = verdict(found, texts)
     report["findings"] = [f.to_dict() for f in found]

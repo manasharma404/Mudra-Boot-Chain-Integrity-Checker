@@ -459,3 +459,30 @@ COL.READONLY@rw:
   fix: []
   plain: This evidence was copied without bcic's read-only sandbox. bcic only reads, but this time the operating system did not enforce it.
   title: Captured without the read-only sandbox
+H1.PCR7:
+  draft: true
+  fix: []
+  plain: 'After {update}, the security chip would record this computer''s start differently, so anything sealed to that record (a TPM-unlocked disk, for example) would need its key once.'
+  title: This update changes how start-up is recorded
+H1.PCR7@same:
+  draft: true
+  fix: []
+  plain: 'After {update}, the security chip would record this computer''s start exactly as now. Usually this means the update is already installed.'
+  title: This update would not change how start-up is recorded
+H1.BOOT@ok:
+  draft: true
+  fix: []
+  plain: Every boot program this computer started with would still be accepted after this update.
+  title: This computer would still start
+H1.BOOT@unknown:
+  draft: true
+  fix: []
+  plain: bcic could not find the boot programs on disk, so it cannot say whether they would still be accepted.
+  title: Could not check whether this computer would still start
+H1.LUKS:
+  draft: true
+  fix:
+  - Find your disk's recovery key or passphrase before installing the update.
+  - 'After the first restart, re-enrol the security chip yourself: systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 <your partition> (bcic never does).'
+  plain: 'Your encrypted disk ({volumes}) opens with the security chip, which checks how the computer started. This update changes that, so the first start after it will ask for the recovery key.'
+  title: Have your recovery key ready before this update

@@ -231,6 +231,52 @@ def history_cmd(args: list[str]) -> int:
     return EXIT_GREEN
 
 
+def predict_cmd(args: list[str]) -> int:
+    """bcic predict BUNDLE (--scenario add-2023|revoke-uefi-2011 | --update FILE [--var db|dbx|KEK])"""
+    import argparse
+
+    from bcic import predict as pr
+    from bcic.report import analyse
+    from bcic.views import expert, json, plain
+
+    p = argparse.ArgumentParser(prog="bcic predict", description="Predict what a Secure Boot update would do (H1).")
+    p.add_argument("bundle")
+    p.add_argument("--scenario", choices=sorted(pr.SCENARIOS))
+    p.add_argument("--update", help="an update file: signed (EFI_VARIABLE_AUTHENTICATION_2) or a bare signature list")
+    p.add_argument("--var", choices=["db", "dbx", "KEK"], default="db", help="the variable --update appends to")
+    view = p.add_mutually_exclusive_group()
+    view.add_argument("--plain", dest="view", action="store_const", const="plain")
+    view.add_argument("--expert", dest="view", action="store_const", const="expert")
+    view.add_argument("--json", dest="view", action="store_const", const="json")
+    p.add_argument("-o", dest="output")
+    try:
+        opts = p.parse_args(args)
+    except SystemExit as exc:
+        return EXIT_GREEN if exc.code == 0 else EXIT_USAGE
+    if bool(opts.scenario) == bool(opts.update):
+        print("bcic predict: give exactly one of --scenario or --update", file=sys.stderr)
+        return EXIT_USAGE
+    if opts.scenario:
+        name = f"scenario {opts.scenario}"
+        changes = [(var, pr.esl_for(ids)) for var, ids in pr.SCENARIOS[opts.scenario]]
+    else:
+        payload, notes = pr.strip_auth_header(Path(opts.update).read_bytes())
+        for n in notes:
+            print(f"bcic predict: {n}", file=sys.stderr)
+        name = f"{Path(opts.update).name} appended to {opts.var}"
+        changes = [(opts.var, payload)]
+    report, code = analyse(opts.bundle, prediction=(name, changes))
+    if "prediction" not in report:
+        print("bcic predict: the bundle has no event log, so nothing can be predicted.", file=sys.stderr)
+        return EXIT_COULD_NOT_ANALYSE
+    text = {"plain": plain, "expert": expert, "json": json}[opts.view or "plain"].render(report)
+    if opts.output:
+        Path(opts.output).write_text(text, encoding="utf-8")
+    else:
+        sys.stdout.write(text)
+    return code
+
+
 def _report_arg(args: list[str]) -> Path | None:
     return Path(args[0]) if args and not args[0].startswith("-") else None
 
@@ -246,6 +292,8 @@ def main(argv: list[str] | None = None) -> int:
         return analyse_cmd(args[1:])
     if name == "capture":
         return capture_cmd(args[1:])
+    if name == "predict":
+        return predict_cmd(args[1:])
     if name == "history":
         return history_cmd(args[1:])
     if name == "report":
