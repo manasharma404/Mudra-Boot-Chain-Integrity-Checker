@@ -169,6 +169,8 @@ def decode_image(data: bytes) -> tuple[dict, list[str]]:
     dp = devicepath.parse(data[32:32 + dp_len])
     out["device_path"] = dp.text()
     out["file_path"] = dp.file_path
+    if dp.firmware_volume:
+        out["firmware_volume"] = True
     if dp.partition:
         out["partition"] = dp.partition
     return out, dp.problems

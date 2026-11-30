@@ -71,7 +71,7 @@ Stable ids. Wording for each lives in `texts/en.yaml` (the owner edits it); the 
 | `H2.DRIFT` | info: what changed since the previous boot, explained per PCR |
 | `H2.CHAIN` | green: history chain verifies. red: broken (a record was edited, removed or reordered) |
 | `H1.PCR7` | info: predicted PCR 7 after the update, per bank |
-| `H1.BOOT` | green: every boot program still approved. red: something would no longer boot |
+| `H1.BOOT` | green: every boot program still approved (programs built into the firmware always run). red: something would no longer boot. info: some programs could not be checked (`partial`), none could (`unknown`), or Secure Boot is off so nothing is checked (`sboff`) |
 | `H1.LUKS` | amber: TPM-unlocked volumes that will need the recovery key once |
 
 ## Collection

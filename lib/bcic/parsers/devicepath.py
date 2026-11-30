@@ -15,6 +15,8 @@ from dataclasses import dataclass, field
 MEDIA = 0x04
 HARD_DRIVE = 0x01
 FILE_PATH = 0x04
+PIWG_FIRMWARE_FILE = 0x06
+PIWG_FIRMWARE_VOLUME = 0x07
 END = 0x7F
 END_ENTIRE = 0xFF
 END_INSTANCE = 0x01
@@ -46,6 +48,13 @@ class DevicePath:
             if (n.type, n.subtype) == (MEDIA, HARD_DRIVE) and len(n.data) >= 38:
                 return _hard_drive_fields(n.data)
         return None
+
+    @property
+    def firmware_volume(self) -> bool:
+        """Loaded from the firmware's own flash (a PIWG firmware volume 4/7 or firmware file 4/6 node).
+        EDK2 runs such images without checking db or dbx (DxeImageVerificationLib: IMAGE_FROM_FV is
+        ALWAYS_EXECUTE)."""
+        return any(n.type == MEDIA and n.subtype in (PIWG_FIRMWARE_FILE, PIWG_FIRMWARE_VOLUME) for n in self.nodes)
 
     def text(self) -> str:
         return "/".join(n.text for n in self.nodes)

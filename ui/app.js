@@ -212,13 +212,17 @@
           el("td", { "class": "link" }, [el("i")]), el("td", { "class": "hex", text: short(x.predicted), title: x.predicted }),
           el("td", {}, [tag(sev, same ? "Same" : "Changes", true)])]);
       }))])]));
-    if ((p.boot || []).length) {
+    var unchecked = p.unchecked || [];
+    if ((p.boot || []).length || unchecked.length) {
       out.push(el("section", { "class": "section" }, [head("Boot programs after the update"),
-        el("ul", { "class": "checklist" }, p.boot.map(function (b) {
+        el("ul", { "class": "checklist" }, (p.boot || []).map(function (b) {
           var sev = b.boots ? "green" : "red";
-          return el("li", { "data-sev": sev }, [icon(sev), el("span", { text: b.name }),
-            tag(sev, b.boots ? "Approved by " + (b.approved_by_after || "db") : "Refused", true)]);
-        }))]));
+          return el("li", { "data-sev": sev }, [icon(sev), el("span", { text: b.name + (b.note ? " · " + b.note : "") }),
+            tag(sev, b.boots ? (b.approved_by_after ? "Approved by " + b.approved_by_after : "Always runs") : "Refused", true)]);
+        }).concat(unchecked.map(function (u) {
+          return el("li", { "data-sev": "info", title: u.reason }, [icon("info"), el("span", { text: u.name + " · " + u.reason }),
+            tag("info", "Not checked", true)]);
+        })))]));
     }
     return out;
   }

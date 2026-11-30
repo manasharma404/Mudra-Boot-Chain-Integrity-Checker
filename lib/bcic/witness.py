@@ -196,11 +196,11 @@ def _w4(m: Model, texts: Texts, found) -> tuple[Witness | None, list[Finding]]:
     # A kernel loaded from memory has no path. If such a program is missing while a kernel on the
     # ESP matches no measurement of this boot, the kernel on disk was most likely replaced since boot
     # (an update waiting for the next restart). Say whether the firmware would accept the new one.
+    from bcic.predict import is_kernel
     measured = {d for e in events for d in e.digests.values()}
     if any(lbl.startswith("event ") for lbl in missing):
         for name, hs in files.items():
-            base = name.rsplit("/", 1)[-1].lower()
-            if (base.startswith("vmlinuz") or name.lower().startswith("efi/linux/")) and not set(hs.values()) & measured:
+            if is_kernel(name) and not set(hs.values()) & measured:
                 changed.append(f"{name} (on disk now, not the kernel this boot ran: probably an update waiting for a restart)")
                 ev.append(Evidence(name, "kernel on the ESP matches no PCR 4 measurement of this boot; " + _next_boot(m, name),
                                    "esp / eventlog PCR 4"))

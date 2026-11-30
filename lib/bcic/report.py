@@ -187,20 +187,34 @@ def prediction_section(m: Model, texts: Texts, name: str, changes: list) -> tupl
     found.append(make("H1.PCR7", "info", "prediction", texts, expert, variant=None if changed else "same",
                       params={"update": name}, evidence=ev))
 
+    replaced = " (replaced since boot: the next boot loads it)"
     blocked = [g for g in p.programs if not g.after[0]]
-    boot_ev = [Evidence(g.name, f"now: {g.now[1].label if g.now[1] else g.now[2]}; after: "
+    boot_ev = [Evidence(g.name + (replaced if g.replaced else ""), f"now: {g.now[1].label if g.now[1] else g.now[2]}; after: "
                         f"{g.after[1].label if g.after[0] and g.after[1] else g.after[2]}", "prediction") for g in p.programs]
-    if blocked:
+    boot_ev += [Evidence(n, "not checked: " + why, "eventlog PCR 4") for n, why in p.unchecked]
+    skipped = (" Not checked: " + "; ".join(f"{n} ({why})" for n, why in p.unchecked) + ".") if p.unchecked else ""
+    if p.secure_boot is False:
+        found.append(make("H1.BOOT", "info", "prediction", texts,
+                          "Secure Boot was off at this boot, so the firmware checks no boot program and this update "
+                          "cannot block start-up.", variant="sboff", evidence=boot_ev))
+    elif blocked:
         found.append(make("H1.BOOT", "red", "prediction", texts,
-                          "Would no longer be approved: " + "; ".join(f"{g.name} ({g.after[2]})" for g in blocked) + ".",
+                          "Would no longer be approved: " + "; ".join(f"{g.name} ({g.after[2]})" for g in blocked) + "." + skipped,
                           params={"name": ", ".join(g.name for g in blocked)}, evidence=boot_ev))
-    elif p.programs:
+    elif p.programs and not p.unchecked:
+        builtin = sum(g.firmware for g in p.programs)
         found.append(make("H1.BOOT", "green", "prediction", texts,
-                          f"Every boot program on the ESP that PCR 4 recorded stays approved ({len(p.programs)}).",
+                          f"Every boot program PCR 4 recorded stays approved ({len(p.programs) - builtin})"
+                          + (", counting the kernel that replaced the booted one" if any(g.replaced for g in p.programs) else "")
+                          + (f"; {builtin} built into the firmware always run" if builtin else "") + ".",
                           variant="ok", evidence=boot_ev))
+    elif p.programs:
+        found.append(make("H1.BOOT", "info", "prediction", texts,
+                          f"{len(p.programs)} boot program(s) stay approved." + skipped, variant="partial",
+                          params={"checked": len(p.programs), "unchecked": len(p.unchecked)}, evidence=boot_ev))
     else:
         found.append(make("H1.BOOT", "info", "prediction", texts,
-                          "No boot program from this boot is on the ESP, so approval was not modelled.", variant="unknown"))
+                          "No boot program from this boot could be modelled." + skipped, variant="unknown", evidence=boot_ev))
 
     luks = []
     for dev, toks in tpm_volumes(m).items():
@@ -213,9 +227,12 @@ def prediction_section(m: Model, texts: Texts, name: str, changes: list) -> tupl
                           params={"volumes": hit}))
     section = {"update": name, "model": model,
                "pcr7": [{"bank": b, "current": p.current[b].hex(), "predicted": p.predicted[b].hex()} for b in banks],
-               "boot": [{"name": g.name, "approved_by_now": g.now[1].label if g.now[0] and g.now[1] else None,
+               "boot": [] if p.secure_boot is False else
+                       [{"name": g.name, "approved_by_now": g.now[1].label if g.now[0] and g.now[1] else None,
                          "approved_by_after": g.after[1].label if g.after[0] and g.after[1] else None,
-                         "boots": g.after[0]} for g in p.programs],
+                         "boots": g.after[0], **({"note": replaced.strip(" ()")} if g.replaced else
+                                                 {"note": pr.BUILT_IN} if g.firmware else {})} for g in p.programs],
+               "unchecked": [] if p.secure_boot is False else [{"name": n, "reason": why} for n, why in p.unchecked],
                "luks": luks}
     return section, found
 

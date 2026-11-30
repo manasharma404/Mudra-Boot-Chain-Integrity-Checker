@@ -18,12 +18,14 @@ from cryptography.x509.oid import NameOID
 from bcic import bundle, certs, cli
 from bcic import predict as pr
 from bcic.model import build
-from bcic.parsers import efivar, esl
+from bcic.parsers import efivar, esl, pe
 from bcic.parsers.eventlog import EV_NO_ACTION, parse
 from bcic.report import analyse
 from bundles import GLOBAL, complete, efivar_file, fixture_files, write_dir
 from test_analyse import SCHEMA, by_id
 from test_encryption import TPM_TOKEN
+from test_eventlog import agile_event, spec_id
+from test_pe import STUB, image_event, needs_stub
 
 ROOT = Path(__file__).resolve().parent.parent
 LOG = ROOT / "fixtures" / "eventlog" / "event-moklisttrusted.bin"
@@ -186,7 +188,107 @@ def test_a_signature_over_another_image_does_not_count(pki) -> None:
     assert pr.approve(b"h" * 32, [pr.Signature(False, [la])], [entry(a[1])], [])[0] is False
 
 
-# --- 5: the report, consequences and the command line ---------------------------------------------------------
+# --- 5: which boot programs the model can judge --------------------------------------------------------------
+
+SHA256_TYPE = "c1c41626-504c-4092-aca9-41f936934328"
+
+
+def hash_esl(*hashes: bytes) -> bytes:
+    """A db or dbx list of SHA-256 program hashes (owner all zeros)."""
+    return (uuid.UUID(SHA256_TYPE).bytes_le + struct.pack("<III", 28 + 48 * len(hashes), 0, 48)
+            + b"".join(bytes(16) + h for h in hashes))
+
+
+def boot_bundle(tmp: Path, events: list[bytes], esp: dict[str, bytes], db: bytes = b"", secure_boot: int = 1) -> Path:
+    """Fixture variables with this db and SecureBoot, a log of just these PCR 4 events, these ESP files."""
+    files = fixture_files()
+    files["eventlog/binary_bios_measurements"] = spec_id([(0x000B, 32)]) + b"".join(events)
+    files.update({"esp/files/" + k: v for k, v in esp.items()})
+    files[f"efivars/db-{DBGUID}"] = efivar_file(db)
+    files[f"efivars/SecureBoot-{GLOBAL}"] = efivar_file(bytes([secure_boot]))
+    return write_dir(tmp / "b", complete(files))
+
+
+def stub_and_hash() -> tuple[bytes, bytes]:
+    data = STUB.read_bytes()
+    return data, pe.parse(data).authenticode(data)
+
+
+@needs_stub
+def test_kernel_replaced_since_boot_is_judged_for_the_next_boot(tmp_path: Path) -> None:
+    # The teammate's case: the booted kernel was loaded from memory (no path) and the vmlinuz on the
+    # ESP is a newer one. The next boot loads that file, so that is the one to judge.
+    data, h = stub_and_hash()
+    path = boot_bundle(tmp_path, [image_event(None, hashlib.sha256(b"old kernel").digest())],
+                       {"vmlinuz-linux": data}, db=hash_esl(h))
+    p = pr.predict(model_of(path), "nothing", [])
+    assert [(g.name, g.replaced, g.after[0]) for g in p.programs] == [("vmlinuz-linux", True, True)]
+    assert p.unchecked == []
+    report, _ = analyse(path, prediction=("revoke it", [("dbx", hash_esl(h))]))
+    f = by_id(report)["H1.BOOT"]
+    assert f["severity"] == "red" and "vmlinuz-linux" in f["expert"]
+
+
+@needs_stub
+def test_a_program_missing_from_the_capture_is_not_claimed(tmp_path: Path) -> None:
+    data, h = stub_and_hash()
+    events = [image_event("\\EFI\\test\\boot.efi", h), image_event("\\EFI\\gone.efi", hashlib.sha256(b"x").digest())]
+    path = boot_bundle(tmp_path, events, {"EFI/test/boot.efi": data}, db=hash_esl(h))
+    report, _ = analyse(path, prediction=("nothing", []))
+    jsonschema.validate(report, SCHEMA)
+    f = by_id(report)["H1.BOOT"]
+    assert f["severity"] == "info" and "gone.efi" in f["expert"] and "wording pending" not in f["title"]
+    assert report["prediction"]["unchecked"] == [{"name": "\\EFI\\gone.efi", "reason": pr.NOT_IN_CAPTURE}]
+    assert [b["name"] for b in report["prediction"]["boot"]] == ["EFI/test/boot.efi"]
+
+
+@needs_stub
+def test_a_program_db_does_not_approve_is_not_called_refused(tmp_path: Path) -> None:
+    # Shim or MOK let it start, not db, so the db model cannot call it refused. Only dbx, which shim
+    # checks as well, can be held against it.
+    data, h = stub_and_hash()
+    path = boot_bundle(tmp_path, [image_event("\\EFI\\test\\boot.efi", h)], {"EFI/test/boot.efi": data})
+    report, _ = analyse(path, prediction=("nothing", []))
+    assert by_id(report)["H1.BOOT"]["severity"] == "info"
+    assert report["prediction"]["unchecked"][0]["reason"] == pr.NOT_BY_DB
+    report, _ = analyse(path, prediction=("revoke it", [("dbx", hash_esl(h))]))
+    assert by_id(report)["H1.BOOT"]["severity"] == "red"
+
+
+def firmware_event(digest: bytes) -> bytes:
+    """An application from the firmware's own flash: PIWG firmware volume (4/7) + firmware file (4/6)."""
+    dp = (struct.pack("<BBH", 4, 7, 20) + bytes(16) + struct.pack("<BBH", 4, 6, 20) + bytes(16)
+          + struct.pack("<BBH", 0x7F, 0xFF, 4))
+    return agile_event(4, 0x80000003, [(0x000B, digest)], struct.pack("<QQQQ", 0x1000, 0x2000, 0, len(dp)) + dp)
+
+
+@needs_stub
+def test_a_program_built_into_the_firmware_always_runs(tmp_path: Path) -> None:
+    # Seen on the teammate's Dell (event 43). EDK2 gives images from the firmware volume ALWAYS_EXECUTE
+    # before any db or dbx check, so no update blocks them, not even one that lists their hash.
+    data, h = stub_and_hash()
+    vendor = hashlib.sha256(b"vendor app").digest()
+    path = boot_bundle(tmp_path, [firmware_event(vendor), image_event("\\EFI\\test\\boot.efi", h)],
+                       {"EFI/test/boot.efi": data}, db=hash_esl(h))
+    report, _ = analyse(path, prediction=("revoke it", [("dbx", hash_esl(vendor))]))
+    jsonschema.validate(report, SCHEMA)
+    assert by_id(report)["H1.BOOT"]["severity"] == "green"
+    assert report["prediction"]["unchecked"] == []
+    assert [(b["boots"], b.get("note")) for b in report["prediction"]["boot"]] == [(True, pr.BUILT_IN), (True, None)]
+
+
+@needs_stub
+def test_secure_boot_off_cannot_block_start_up(tmp_path: Path) -> None:
+    data, h = stub_and_hash()
+    path = boot_bundle(tmp_path, [image_event("\\EFI\\test\\boot.efi", h)], {"EFI/test/boot.efi": data}, secure_boot=0)
+    report, _ = analyse(path, prediction=("revoke it", [("dbx", hash_esl(h))]))
+    jsonschema.validate(report, SCHEMA)
+    f = by_id(report)["H1.BOOT"]
+    assert f["severity"] == "info" and "wording pending" not in f["title"]
+    assert report["prediction"]["boot"] == [] and report["prediction"]["unchecked"] == []
+
+
+# --- 6: the report, consequences and the command line ---------------------------------------------------------
 
 def test_report_prediction_validates_and_warns_luks(tmp_path: Path) -> None:
     path = consistent_bundle(tmp_path, **{"luks/nvme0n1p2.tokens.txt": TPM_TOKEN})

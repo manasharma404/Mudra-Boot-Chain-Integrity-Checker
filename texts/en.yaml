@@ -472,12 +472,22 @@ H1.PCR7@same:
 H1.BOOT@ok:
   draft: true
   fix: []
-  plain: Every boot program this computer started with would still be accepted after this update.
+  plain: Every boot program this computer starts with would still be accepted after this update.
   title: This computer would still start
+H1.BOOT@partial:
+  draft: true
+  fix: []
+  plain: 'The boot programs bcic could check ({checked}) would still be accepted after this update, but {unchecked} more could not be checked, so bcic cannot promise the computer would still start.'
+  title: Could not check every boot program
+H1.BOOT@sboff:
+  draft: true
+  fix: []
+  plain: 'Secure Boot is off, so the firmware does not check boot programs and this update cannot stop the computer from starting. If you turn Secure Boot on, run this prediction again.'
+  title: This update cannot block start-up while Secure Boot is off
 H1.BOOT@unknown:
   draft: true
   fix: []
-  plain: bcic could not find the boot programs on disk, so it cannot say whether they would still be accepted.
+  plain: bcic could not check any of the boot programs, so it cannot say whether this computer would still start.
   title: Could not check whether this computer would still start
 H1.LUKS:
   draft: true
