@@ -16,3 +16,18 @@ jobs:
         run: python3 -m pytest -q
       - name: Shell tests
         run: if compgen -G "tests/*.bats" > /dev/null; then bats tests/; fi
+
+  # Both laptops run Arch: newest Python and cryptography, where APIs and messages change first.
+  test-arch:
+    runs-on: ubuntu-24.04
+    container: archlinux:latest
+    steps:
+      - name: Install tools
+        run: |
+          pacman -Syu --noconfirm --needed git python python-cryptography python-yaml python-pytest \
+            python-hypothesis python-jsonschema bats shellcheck tpm2-tools openssl
+      - uses: actions/checkout@v5
+      - name: Python tests (fixtures only; no hardware)
+        run: python -m pytest -q
+      - name: Shell tests
+        run: bats tests/
