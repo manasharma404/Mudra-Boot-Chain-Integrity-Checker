@@ -1,0 +1,7 @@
+# edk2-ovmf 202608-1; QEMU emulator version 11.1.3; TPM emulator version 0.10.2, Copyright (c) 2014-2022 IBM Corp. and others; kernel 7.3.6-arch1-2; KVM no
+scenario	boot image	update applied in the VM	replay of before = TPM	PCR 7 predicted from the update	PCR 7 predicted from the VM's variables	PCR 7 after (TPM)	update prediction right	variables prediction right	boots: predicted	boots: actual	boot prediction right
+add-2023	A	yes	yes	d99175a91084de56	d99175a91084de56	d99175a91084de56	yes	yes	yes	yes	yes
+add-duplicate	A	yes	yes	d99175a91084de56	d99175a91084de56	d99175a91084de56	yes	yes	yes	yes	yes
+revoke-a-dual	A then B	yes	yes	-	-	did not boot	-	-	no	no	yes
+revoke-b-dual	A then B	yes	yes	-	-	did not boot	-	-	no	no	yes
+revoke-uefi-2011	A	yes	yes	0fecb3d2d2351c08	0fecb3d2d2351c08	0fecb3d2d2351c08	yes	yes	yes	yes	yes

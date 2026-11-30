@@ -40,7 +40,7 @@ from bcic.parsers import esl, pe
 from bcic.parsers.eventlog import (EV_EFI_BOOT_SERVICES_APPLICATION, EV_EFI_VARIABLE_AUTHORITY,
                                    EV_EFI_VARIABLE_DRIVER_CONFIG, EV_NO_ACTION)
 
-MODEL = "EDK2 model (AuthService.c, DxeImageVerificationLib.c), not yet validated on OVMF"
+MODEL = "EDK2 model, validated on OVMF 202608 in five lab scenarios (vm/results.tsv); other firmware may differ"
 PKCS7_GUID = "4aafd29d-68df-49ee-8aa9-347d375665a7"
 WIN_CERT_TYPE_EFI_GUID = 0x0EF1
 X509_TYPE = "a5c059a1-94e4-4aa7-87b5-ab155c2bf072"

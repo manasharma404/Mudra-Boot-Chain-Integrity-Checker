@@ -84,6 +84,31 @@ Output:    <paste>
 
 Boot each state, capture inside the VM with the quick-capture script, and copy the tarball out to `captures/vm-<state>.tar.gz`.
 
+### H1 ground truth: `vm/ground-truth.sh`
+
+Automated, and it runs anywhere Docker does (no KVM needed, only slower):
+
+```
+docker build -t bcic-vm vm/
+docker run --rm -v "$PWD:/src" -w /src bcic-vm bash vm/ground-truth.sh
+```
+
+For each scenario it boots a lab VM: real OVMF with Secure Boot on, a fresh software TPM, and the distribution's kernel with a tiny busybox initramfs (`vm/lab-init.sh`). The VM captures a bundle and then applies the update as a signed append write, the way real updates arrive, so OVMF's own code merges the lists and drops duplicates. A second boot captures what the firmware recorded. bcic predicts PCR 7 from the first bundle twice: from the update file (`--scenario` or `--update`), and from the variables the VM really ended up with (`--vars-from`). If only the second matches, the difference is the variable layout, not the model. Results go to `vm/results.tsv`; keys, images, stores, bundles and serial logs stay in `vm/work/`.
+
+Microsoft's real certificates are in KEK, db and dbx as each scenario says. We cannot sign with Microsoft's keys, so the lab owns PK and a second KEK to sign the updates, and two lab CAs sign the boot image: A stands in for UEFI CA 2011, B for UEFI CA 2023.
+
+| Scenario | Before | Update (applied inside the VM) | Boot image |
+| --- | --- | --- | --- |
+| `add-2023` | 2011 world | KEK += MS KEK 2023, db += the three 2023 CAs | signed by A |
+| `revoke-uefi-2011` | 2023 world | dbx += UEFI CA 2011 | signed by A |
+| `add-duplicate` | 2023 world | db += UEFI CA 2011, already there: EDK2 drops it | signed by A |
+| `revoke-a-dual` | 2023 world | dbx += lab CA A | signed by A, then B |
+| `revoke-b-dual` | 2023 world | dbx += lab CA B | signed by A, then B |
+
+The two dual-signed rows are the H1 question in lab form: does an image with two signatures still start when the CA behind one of them is revoked? The EDK2 source says no, whichever signature it is.
+
+Result on 1 December 2026 (edk2-ovmf 202608, QEMU 11.1.3 without KVM, swtpm 0.10.2): every prediction was right. In the three scenarios that start, both predictions equal the VM's PCR 7 in all four banks (SHA-1, SHA-256, SHA-384, SHA-512), including the duplicate that OVMF dropped. Both dual-signed images were refused, as predicted ("OVMF: Secure boot image verification failed" in `vm/work/runs/revoke-*-dual-after/serial.log`). The `add-2023` end state also equals the host-built 2023 store byte for byte, so the firmware's own append and virt-fw-vars agree. This is OVMF only: other firmware may differ.
+
 ## Demo checklist
 
 - Captures from both laptops and every VM state are in `captures/`.
