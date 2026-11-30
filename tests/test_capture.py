@@ -1,0 +1,86 @@
+"""B2d: the collector and `bcic capture`.
+
+Real hardware is not available here, so these run the collector in a container or CI runner:
+it must read what exists, explain every gap in errors.txt, and write a bundle that loads and
+analyses. The sandbox itself (systemd-run) is checked by a person on a real machine
+(docs/TESTING.md, "Checks only a person can run").
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from bcic import bundle, cli
+from bcic.report import analyse
+
+ROOT = Path(__file__).resolve().parent.parent
+COLLECTOR = ROOT / "lib" / "collect" / "collect.sh"
+root_only = pytest.mark.skipif(not hasattr(os, "geteuid") or os.geteuid() != 0, reason="needs root")
+
+
+def test_capture_refuses_without_root(monkeypatch, tmp_path: Path, capsys) -> None:
+    monkeypatch.setattr(os, "geteuid", lambda: 1000, raising=False)
+    assert cli.capture_cmd(["-o", str(tmp_path / "b")]) == cli.EXIT_NOT_ROOT
+    assert "sudo bin/bcic capture" in capsys.readouterr().err
+
+
+def test_capture_needs_an_output_folder() -> None:
+    assert cli.capture_cmd([]) == cli.EXIT_USAGE
+
+
+def test_collector_refuses_without_root(tmp_path: Path) -> None:
+    if hasattr(os, "geteuid") and os.geteuid() == 0:
+        pytest.skip("running as root")
+    r = subprocess.run(["bash", str(COLLECTOR), str(tmp_path / "b")], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 77
+
+
+@root_only
+def test_collector_writes_a_bundle_that_analyses(tmp_path: Path) -> None:
+    out = tmp_path / "b"
+    r = subprocess.run(["bash", str(COLLECTOR), str(out)], capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stderr
+    man = json.loads((out / "manifest.json").read_text())
+    assert man["format"] == "bcic-bundle" and man["version"] == 1 and man["tool"].startswith("bcic-collect")
+    b = bundle.load(out)
+    assert not b.fatal
+    assert [i for i in b.issues if i.id == "COL.CHECKSUM"] == []
+    report, code = analyse(out)
+    assert code in (0, 1, 2)
+    if not (Path("/sys/firmware/efi").is_dir()):
+        assert any(f["id"] == "COL.NOEFI" for f in report["findings"])
+
+
+@root_only
+def test_collector_refuses_a_non_empty_folder(tmp_path: Path) -> None:
+    (tmp_path / "keep.txt").write_text("x")
+    r = subprocess.run(["bash", str(COLLECTOR), str(tmp_path)], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 73 and (tmp_path / "keep.txt").exists()
+
+
+@root_only
+def test_capture_command_without_systemd(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(cli, "sandbox_available", lambda: False)
+    assert cli.capture_cmd(["-o", str(tmp_path / "b"), "--redact"]) == cli.EXIT_GREEN
+    man = json.loads((tmp_path / "b" / "manifest.json").read_text())
+    assert man["redacted"] is True and man["sandbox"] == "none"
+    assert not (tmp_path / "b" / "system" / "cmdline.txt").exists()
+
+
+def test_sandbox_command_has_every_protection(monkeypatch, tmp_path: Path) -> None:
+    seen = {}
+    monkeypatch.setattr(os, "geteuid", lambda: 0, raising=False)
+    monkeypatch.setattr(cli, "sandbox_available", lambda: True)
+    monkeypatch.setattr(subprocess, "run", lambda cmd, timeout: seen.setdefault("cmd", cmd) and
+                        subprocess.CompletedProcess(cmd, 0))
+    assert cli.capture_cmd(["-o", str(tmp_path / "b")]) == cli.EXIT_GREEN
+    cmd = " ".join(seen["cmd"])
+    for prop in ("ProtectKernelTunables=yes", "ProtectSystem=strict", "PrivateNetwork=yes",
+                 "NoNewPrivileges=yes", f"ReadWritePaths={(tmp_path / 'b').resolve()}"):
+        assert prop in cmd
+    assert seen["cmd"][0] == "systemd-run" and "collect.sh" in cmd

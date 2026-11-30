@@ -7,6 +7,7 @@ Only the help text exists in B0. Each command is wired up in the block that buil
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
 # Exit codes from docs/SPEC.md, plus two for the command line itself.
 EXIT_GREEN = 0
@@ -53,7 +54,7 @@ def help_text() -> str:
     lines += [
         "",
         "Exit codes: 0 green, 1 amber, 2 red, 3 could not analyse,",
-        f"            {EXIT_USAGE} bad command line, {EXIT_NOT_BUILT} command not built yet.",
+        f"            {EXIT_USAGE} bad command line, {EXIT_NOT_BUILT} command not built yet, 77 needs root.",
         "--json output validates against schema/report.schema.json.",
     ]
     return "\n".join(lines)
@@ -87,6 +88,63 @@ def analyse_cmd(args: list[str]) -> int:
     return code
 
 
+EXIT_NOT_ROOT = 77
+COLLECTOR = Path(__file__).resolve().parents[1] / "collect" / "collect.sh"
+# The sandbox from docs/ARCHITECTURE.md: /sys (with efivarfs) and the whole system read-only
+# except the output folder, no network, no privilege gain.
+SANDBOX = ["-p", "ProtectKernelTunables=yes", "-p", "ProtectSystem=strict", "-p", "PrivateNetwork=yes",
+           "-p", "NoNewPrivileges=yes"]
+
+
+def sandbox_available() -> bool:
+    import shutil
+    return shutil.which("systemd-run") is not None and Path("/run/systemd/system").is_dir()
+
+
+def capture_cmd(args: list[str]) -> int:
+    """bcic capture -o DIR [--redact]: run the read-only collector, sandboxed when systemd allows."""
+    import argparse
+    import os
+    import subprocess
+
+    p = argparse.ArgumentParser(prog="bcic capture", description="Copy the boot evidence into a bundle (root).")
+    p.add_argument("-o", dest="out", required=True, help="new or empty folder for the bundle")
+    p.add_argument("--redact", action="store_true", help="also drop boot entries, boot ID, command line, UUIDs")
+    p.add_argument("--no-sandbox", action="store_true", help="run without systemd-run (not recommended)")
+    try:
+        opts = p.parse_args(args)
+    except SystemExit as exc:
+        return EXIT_GREEN if exc.code == 0 else EXIT_USAGE
+    if os.geteuid() != 0:
+        print("bcic capture reads the firmware event log, which only root can read.\n"
+              f"Run: sudo bin/bcic capture -o {opts.out}", file=sys.stderr)
+        return EXIT_NOT_ROOT
+    out = Path(opts.out).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    if any(out.iterdir()):
+        print(f"bcic capture: {out} is not empty.", file=sys.stderr)
+        return EXIT_USAGE
+    collector = ["bash", str(COLLECTOR), str(out)] + (["--redact"] if opts.redact else [])
+    if sandbox_available() and not opts.no_sandbox:
+        cmd = ["systemd-run", "--pipe", "--wait", "--quiet", "--collect", *SANDBOX,
+               "-p", f"ReadWritePaths={out}", "-E", "BCIC_SANDBOX=systemd-run " + " ".join(SANDBOX[1::2]),
+               "--", *collector]
+    else:
+        cmd = collector
+        print("bcic capture: systemd-run not available; collecting without the read-only sandbox.",
+              file=sys.stderr)
+    rc = subprocess.run(cmd, timeout=900).returncode
+    owner = os.environ.get("SUDO_UID"), os.environ.get("SUDO_GID")
+    if all(owner):                       # hand the bundle to the user who ran sudo
+        for path in [out, *out.rglob("*")]:
+            os.chown(path, int(owner[0]), int(owner[1]), follow_symlinks=False)
+    if rc != 0:
+        print(f"bcic capture: collector exited with status {rc}.", file=sys.stderr)
+        return EXIT_COULD_NOT_ANALYSE
+    print(f"Bundle written to {out}. Analyse it with: bin/bcic analyse {out}")
+    return EXIT_GREEN
+
+
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     if not args or args[0] in ("-h", "--help", "help"):
@@ -96,6 +154,8 @@ def main(argv: list[str] | None = None) -> int:
     name = args[0]
     if name == "analyse":
         return analyse_cmd(args[1:])
+    if name == "capture":
+        return capture_cmd(args[1:])
     for usage, _root, _what, block in COMMANDS:
         if usage.split()[0] == name:
             print(f"bcic {name}: not built yet (block {block} in docs/PLAN.md).", file=sys.stderr)
