@@ -339,3 +339,15 @@ MB.QUIRK:
   fix: []
   plain: The firmware records start-up slightly differently from the standard. This is harmless, but bcic notes it.
   title: Firmware quirk
+LUKS.AT.RISK@policy:
+  draft: true
+  fix:
+  - Find your LUKS recovery key or passphrase now.
+  - 'After one restart with the recovery key, re-enrol the security chip yourself: systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 <your partition> (bcic never does).'
+  plain: 'The Secure Boot keys changed after this computer started. Your encrypted disk ({volumes}) is tied to them, so the next time you start, it will ask for its recovery key instead of opening by itself.'
+  title: Have your recovery key ready for the next start
+MB.UNKNOWN:
+  draft: true
+  fix: []
+  plain: The start-up record contains entries of a kind bcic does not recognise. They are still checked against the security chip.
+  title: Unrecognised start-up entries

@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 from bcic import __version__, bundle, certs, witness
-from bcic.checks import measured, rollover, secureboot
+from bcic.checks import encryption, measured, rollover, secureboot
 from bcic.findings import Evidence, Finding, Texts, load_texts, make, verdict
 from bcic.model import Model, build
 
@@ -28,6 +28,17 @@ def collection_findings(b: bundle.Bundle, texts: Texts) -> list[Finding]:
         out.append(make(i.id, i.severity, "collection", texts, i.expert, variant=variant,
                         params=i.params, evidence=evidence))
     return out
+
+
+def merge_quirks(found: list[Finding]) -> list[Finding]:
+    """Event-data notes and digest quirks come from two places; show one MB.QUIRK."""
+    quirks = [f for f in found if f.id == "MB.QUIRK"]
+    if len(quirks) < 2:
+        return found
+    first = quirks[0]
+    first.expert = " ".join(q.expert for q in quirks)
+    first.evidence = [e for q in quirks for e in q.evidence]
+    return [f for f in found if f.id != "MB.QUIRK" or f is first]
 
 
 def _cert(entry, info: certs.CertInfo) -> dict:
@@ -114,6 +125,9 @@ def analyse(path: str | Path, texts: Texts | None = None,
     found += rollover.check(m, texts)
     witnesses, found_w = witness.evaluate(m, texts, found)
     found += found_w
+    w2 = next((w for w in witnesses if w.id == "W2"), None)
+    found += encryption.check(m, texts, policy_changed=bool(w2 and w2.agree is False))
+    found = merge_quirks(found)
     report["machine"] = _machine(m)
     report["verdict"] = verdict(found, texts)
     report["findings"] = [f.to_dict() for f in found]

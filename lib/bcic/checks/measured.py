@@ -19,6 +19,16 @@ def check(m: Model, texts: Texts) -> list[Finding]:
     out = [_log(m, texts)]
     out += _replay(m, texts)
     out += _separators(m, texts)
+    if m.log.notes:
+        out.append(make("MB.QUIRK", "info", CAT, texts, "Odd event data: " + "; ".join(m.log.notes) + ".",
+                        evidence=[Evidence("event", n, "eventlog") for n in m.log.notes]))
+    unknown = sorted({e.type for e in m.log.events if e.type_name.startswith("EV_UNKNOWN_")})
+    if unknown:
+        counts = {t: sum(e.type == t for e in m.log.events) for t in unknown}
+        out.append(make("MB.UNKNOWN", "info", CAT, texts,
+                        "Event types not in the TCG list we decode: "
+                        + ", ".join(f"0x{t:08x} ({n}x)" for t, n in counts.items())
+                        + ". They are still replayed.", refs=REFS))
     return out
 
 
