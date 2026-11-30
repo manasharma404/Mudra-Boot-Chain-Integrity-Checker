@@ -248,11 +248,15 @@ def predict_cmd(args: list[str]) -> int:
     view.add_argument("--plain", dest="view", action="store_const", const="plain")
     view.add_argument("--expert", dest="view", action="store_const", const="expert")
     view.add_argument("--json", dest="view", action="store_const", const="json")
+    view.add_argument("--html", dest="view", action="store_const", const="html", help="single-file page (needs -o)")
     p.add_argument("-o", dest="output")
     try:
         opts = p.parse_args(args)
     except SystemExit as exc:
         return EXIT_GREEN if exc.code == 0 else EXIT_USAGE
+    if opts.view == "html" and not opts.output:
+        print("bcic predict: --html needs -o FILE.html", file=sys.stderr)
+        return EXIT_USAGE
     if bool(opts.scenario) == bool(opts.update):
         print("bcic predict: give exactly one of --scenario or --update", file=sys.stderr)
         return EXIT_USAGE
@@ -269,7 +273,11 @@ def predict_cmd(args: list[str]) -> int:
     if "prediction" not in report:
         print("bcic predict: the bundle has no event log, so nothing can be predicted.", file=sys.stderr)
         return EXIT_COULD_NOT_ANALYSE
-    text = {"plain": plain, "expert": expert, "json": json}[opts.view or "plain"].render(report)
+    if opts.view == "html":
+        from bcic.views import html
+        text = html.render(report, entry=html.entry_page())
+    else:
+        text = {"plain": plain, "expert": expert, "json": json}[opts.view or "plain"].render(report)
     if opts.output:
         Path(opts.output).write_text(text, encoding="utf-8")
     else:

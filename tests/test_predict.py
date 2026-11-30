@@ -33,7 +33,9 @@ CAPTURES = sorted(p for p in (ROOT / "captures").iterdir()
 
 
 def measured(log, name: str) -> bytes:
-    return [e for e in log.events if e.pcr == 7 and e.decoded.get("variable_name") == name][-1].decoded["variable_data"]
+    """The variable as PCR 7 measured it (EV_EFI_VARIABLE_DRIVER_CONFIG; authority events are also "db")."""
+    return [e for e in log.events if e.pcr == 7 and e.type == 0x80000001
+            and e.decoded.get("variable_name") == name][-1].decoded["variable_data"]
 
 
 def consistent_bundle(tmp: Path, **extra) -> Path:
@@ -192,6 +194,8 @@ def test_report_prediction_validates_and_warns_luks(tmp_path: Path) -> None:
     report, _ = analyse(path, prediction=("scenario add-2023", changes))
     jsonschema.validate(report, SCHEMA)
     ids = by_id(report)
+    assert ids["W2.POLICY"]["severity"] == "green"                # the bundle really is what booted
+    assert "LUKS.AT.RISK" not in ids                               # so only the update puts the disk at risk
     assert ids["H1.PCR7"]["severity"] == "info" and "changes" in ids["H1.PCR7"]["expert"]
     assert ids["H1.LUKS"]["severity"] == "amber"
     assert report["prediction"]["luks"] == [{"device": "nvme0n1p2", "pcrs": [7], "affected": True}]

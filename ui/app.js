@@ -198,8 +198,29 @@
     return out;
   }
 
-  function laterView(what, block) {
-    return [el("p", { "class": "empty", text: what + " arrives with block " + block + "." })];
+  function whatifView(r) {
+    var p = r.prediction;
+    if (!p) return [el("p", { "class": "empty", text: "No prediction in this report. Make one before an update with: bcic predict BUNDLE --scenario add-2023" })];
+    var h1 = r.findings.filter(function (f) { return /^H1\./.test(f.id); });
+    var out = [el("section", { "class": "section" }, [head("If you install " + p.update, p.model),
+      el("div", { "class": "cards" }, bySeverity(h1).map(function (f) { return findingCard(f, false); }))])];
+    out.push(el("section", { "class": "panel" }, [head("PCR 7, now and after"), el("table", { "class": "readout" }, [
+      el("thead", {}, [el("tr", {}, ["Bank", "Now", "", "After the update", ""].map(function (t) { return el("th", { text: t }); }))]),
+      el("tbody", {}, (p.pcr7 || []).map(function (x) {
+        var same = x.current === x.predicted, sev = same ? "green" : "amber";
+        return el("tr", { "data-sev": sev }, [el("td", { text: x.bank }), el("td", { "class": "hex", text: short(x.current), title: x.current }),
+          el("td", { "class": "link" }, [el("i")]), el("td", { "class": "hex", text: short(x.predicted), title: x.predicted }),
+          el("td", {}, [tag(sev, same ? "Same" : "Changes", true)])]);
+      }))])]));
+    if ((p.boot || []).length) {
+      out.push(el("section", { "class": "section" }, [head("Boot programs after the update"),
+        el("ul", { "class": "checklist" }, p.boot.map(function (b) {
+          var sev = b.boots ? "green" : "red";
+          return el("li", { "data-sev": sev }, [icon(sev), el("span", { text: b.name }),
+            tag(sev, b.boots ? "Approved by " + (b.approved_by_after || "db") : "Refused", true)]);
+        }))]));
+    }
+    return out;
   }
 
   // ---------- wiring ----------
@@ -209,8 +230,7 @@
     report.setAttribute("data-mode", mode);
     box.textContent = "";
     var views = { verdict: verdictView, plain: plainView, expert: expertView,
-                  history: historyView,
-                  whatif: function () { return laterView("What-if: what a Secure Boot update would do before you install it,", "B6"); } };
+                  history: historyView, whatif: whatifView };
     views[mode](r).forEach(function (n) { box.appendChild(n); });
   }
 
