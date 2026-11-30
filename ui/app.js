@@ -107,7 +107,7 @@
     if ((r.witnesses || []).length) {
       out.push(el("section", { "class": "section" }, [head("Cross-examined", "each fact asked of more than one source"),
         el("ul", { "class": "checklist" }, r.witnesses.map(function (w) {
-          var sev = w.agree === true ? "green" : w.agree === false ? "red" : "info";
+          var sev = witnessSev(w, r);
           var word = w.agree === true ? w.sources.length + " sources agree" : w.agree === false ? "Sources disagree" : "Not enough sources";
           return el("li", { "data-sev": sev }, [icon(sev), el("span", { text: w.fact }), tag(sev, word, true)]);
         }))]));
@@ -115,8 +115,16 @@
     return out;
   }
 
+  // A disagreement is as serious as the finding it raised (W4 after a kernel update is amber, not red).
+  function witnessSev(w, r) {
+    if (w.agree === true) return "green";
+    if (w.agree !== false) return "info";
+    var f = (r.findings || []).filter(function (x) { return x.id === w.finding; })[0];
+    return f && f.severity !== "green" && f.severity !== "info" ? f.severity : "red";
+  }
+
   function witnessRow(w) {
-    var sev = w.agree === true ? "green" : w.agree === false ? "red" : "info";
+    var sev = witnessSev(w, this);
     var srcs = el("div", { "class": "gl-sources" });
     var sources = w.sources || [];
     if (sources.some(function (s) { return /^fwupd /.test(s.name); })) {   // W8: show fwupd and bcic side by side per item
@@ -161,7 +169,7 @@
       if (row[1]) { meta.appendChild(el("dt", { text: row[0] })); meta.appendChild(el("dd", { text: row[1] })); }
     });
     right.appendChild(el("section", { "class": "panel" }, [head("This machine"), meta]));
-    if ((r.witnesses || []).length) right.appendChild(el("section", { "class": "panel" }, [head("Witnesses"), el("div", {}, r.witnesses.map(witnessRow))]));
+    if ((r.witnesses || []).length) right.appendChild(el("section", { "class": "panel" }, [head("Witnesses"), el("div", {}, r.witnesses.map(witnessRow, r))]));
     var boot = (r.pcrs || []).filter(function (p) { return p.index < 16; });
     if (boot.length) right.appendChild(el("section", { "class": "panel" }, [head("Boot record replay", "PCRs 0 to 15"), readout(boot)]));
     var inv = r.inventory || {};
@@ -175,7 +183,18 @@
     });
     if (inv.dbx) stores.appendChild(el("li", { "data-sev": "info" }, [icon("info"), el("span", { text: "dbx · " + inv.dbx.hashes + " revoked programs, " + (inv.dbx.certs || []).length + " revoked certificates" }), el("small")]));
     if (stores.children.length) right.appendChild(el("section", { "class": "panel" }, [head("Key stores"), stores]));
-    return [el("div", { "class": "expert-grid" }, [left, right])];
+    var out = [el("div", { "class": "expert-grid" }, [left, right])];
+    if ((r.events || []).length) {                   // objective 1: every event in PCRs 0 to 7, as measured
+      out.push(el("section", { "class": "panel events" }, [head("Event log", r.events.length + " events in PCRs 0 to 7, in the order the firmware measured them"),
+        el("table", { "class": "readout" }, [
+          el("thead", {}, [el("tr", {}, ["#", "PCR", "Type", "What it recorded", "Digest"].map(function (t) { return el("th", { text: t }); }))]),
+          el("tbody", {}, r.events.map(function (e) {
+            var banks = Object.keys(e.digests || {}).sort(), d = banks.length ? e.digests[banks[0]] : "";
+            return el("tr", {}, [el("td", { text: String(e.index) }), el("td", { text: String(e.pcr) }), el("td", { "class": "type", text: e.type }),
+              el("td", { text: e.description || "" }), el("td", { "class": "hex", text: short(d), title: banks[0] ? banks[0] + " " + d : "" })]);
+          }))])]));
+    }
+    return out;
   }
 
   function historyView(r) {
@@ -293,6 +312,51 @@
     });
     window.addEventListener("resize", function () { light(current); });
   }
+
+  // ---------- Launch: a click or key skips it; in the Mudra window, a tiny start-up chime ----------
+  // The chime is made here: three soft sine tones (C6, then G6 with a quiet C7) and a short echo,
+  // about a second long. No recording, nothing downloaded. A report file opened in a browser stays
+  // silent; only the app window (window.BCIC_APP) plays it.
+  function chimeGraph(ctx, dest, t) {
+    var out = ctx.createGain(), lp = ctx.createBiquadFilter(), echo = ctx.createDelay(1), fb = ctx.createGain();
+    out.gain.value = 0.07;
+    lp.type = "lowpass"; lp.frequency.value = 6000;
+    echo.delayTime.value = 0.12; fb.gain.value = 0.22;
+    lp.connect(out); out.connect(dest); out.connect(echo); echo.connect(fb); fb.connect(echo); fb.connect(dest);
+    [[1046.5, 0, 0.55], [1568, 0.085, 0.75], [2093, 0.085, 0.18]].forEach(function (n) {
+      var o = ctx.createOscillator(), g = ctx.createGain(), s = t + n[1];
+      o.type = "sine"; o.frequency.value = n[0];
+      g.gain.setValueAtTime(0.0001, s);
+      g.gain.exponentialRampToValueAtTime(n[2], s + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, s + 0.9);
+      o.connect(g); g.connect(lp); o.start(s); o.stop(s + 1);
+    });
+  }
+  window.MudraChime = chimeGraph;          // lets a preview be rendered offline; plays nothing by itself
+  function chime() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      var ctx = new AC();
+      if (ctx.resume) ctx.resume().catch(function () {});
+      setTimeout(function () {             // still not allowed to play: stay silent rather than chime late
+        if (ctx.state !== "running") { ctx.close(); return; }
+        chimeGraph(ctx, ctx.destination, ctx.currentTime + 0.02);
+        setTimeout(function () { ctx.close(); }, 2500);
+      }, 60);
+    } catch (e) { /* no sound is fine */ }
+  }
+  var launchEl = document.getElementById("launch");
+  if (launchEl && !document.documentElement.classList.contains("no-launch")) {
+    launchEl.addEventListener("animationend", function (e) { if (e.animationName === "launch-out") launchEl.remove(); });
+    var skip = function () {
+      if (document.contains(launchEl)) { document.documentElement.classList.add("launched"); launchEl.remove(); }
+      window.removeEventListener("pointerdown", skip); window.removeEventListener("keydown", skip);
+    };
+    window.addEventListener("pointerdown", skip);
+    window.addEventListener("keydown", skip);
+  }
+  if (window.BCIC_APP) setTimeout(chime, 300);   // as the M lights up
 
   // ?report-only hides the hero: for printing and for screenshots of a view.
   if (/[?&]report-only\b/.test(location.search)) {

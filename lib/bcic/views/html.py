@@ -47,7 +47,8 @@ def report_script(report: dict | None) -> str:
     return f"<script>window.BCIC_REPORT = {data};</script>"
 
 
-def render(report: dict | None, ui_dir: Path = UI_DIR, entry: str = "index.html") -> str:
+def render(report: dict | None, ui_dir: Path = UI_DIR, entry: str = "index.html", app: bool = False) -> str:
+    """app=True marks the page as the Mudra window (it plays the start-up sound); files stay silent."""
     page = ui_dir / entry
     html = page.read_text(encoding="utf-8")
 
@@ -75,7 +76,7 @@ def render(report: dict | None, ui_dir: Path = UI_DIR, entry: str = "index.html"
     html = LINK_CSS.sub(link, html)
     html = SCRIPT_SRC.sub(script, html)
     html = IMG_SRC.sub(media, html)
-    inject = report_script(report)
+    inject = report_script(report) + ("<script>window.BCIC_APP = true;</script>" if app else "")
     if inject:
         head = re.search(r"<head[^>]*>", html, re.I)
         html = html[:head.end()] + "\n" + inject + html[head.end():] if head else inject + html

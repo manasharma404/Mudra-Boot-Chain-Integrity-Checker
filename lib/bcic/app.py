@@ -69,7 +69,7 @@ def run_app(report_path: Path | None) -> int:
               file=sys.stderr)
         return 64
     report = load_report(path)
-    webview.create_window("Mudra", html=html.render(report, entry=html.entry_page()), js_api=Api(report),
+    webview.create_window("Mudra", html=html.render(report, entry=html.entry_page(), app=True), js_api=Api(report),
                           background_color="#000000", width=1200, height=820, min_size=(720, 560))
     webview.start()
     return 0
@@ -86,7 +86,8 @@ def notify(report_path: Path | None, bcic: str = "bcic") -> int:
         return 69
     v = load_report(path)["verdict"]
     attention = v["counts"]["amber"] + v["counts"]["red"]
-    body = f"{attention} things need attention" if attention else v["plain"]
+    body = (f"{attention} thing needs attention" if attention == 1 else f"{attention} things need attention") \
+        if attention else v["plain"]
     urgency = {"red": "critical", "amber": "normal"}.get(v["severity"], "low")
     out = subprocess.run(["notify-send", "--app-name=Mudra", f"--urgency={urgency}",
                           "--action=open=Open report", v["title"], body],

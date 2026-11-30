@@ -47,6 +47,14 @@ def test_render_inlines_everything(tmp_path: Path, report) -> None:
     assert out.count("</script>") == out.count("<script")          # nothing broke out early
 
 
+def test_only_the_app_window_gets_the_start_up_sound(tmp_path: Path, report) -> None:
+    flag = "<script>window.BCIC_APP = true;</script>"
+    ui = tiny_ui(tmp_path)
+    assert flag not in html.render(report, ui)                               # a report file stays silent
+    out = html.render(report, ui, app=True)
+    assert out.index(flag) < out.index("document.title")                     # set before the UI's script runs
+
+
 def test_report_json_cannot_close_the_script(tmp_path: Path, report) -> None:
     report["verdict"]["title"] = "</script><script>alert(1)</script>"
     out = html.render(report, tiny_ui(tmp_path))
@@ -85,6 +93,7 @@ def test_app_window(monkeypatch, tmp_path: Path, report) -> None:
     assert app.run_app(path) == 0
     assert seen["started"] and seen["kw"]["background_color"] == "#000000"
     assert "window.BCIC_REPORT" in seen["kw"]["html"]
+    assert "<script>window.BCIC_APP = true;</script>" in seen["kw"]["html"]   # the window plays the chime
     api = seen["kw"]["js_api"]
     api.out_dir = tmp_path
     exported = Path(api.export_html())
@@ -125,6 +134,8 @@ def test_notify(monkeypatch, tmp_path: Path, report) -> None:
     args = (tmp_path / "args").read_text().splitlines()
     assert report["verdict"]["title"] in args and "--action=open=Open report" in args
     assert "--urgency=critical" in args
+    n = report["verdict"]["counts"]["amber"] + report["verdict"]["counts"]["red"]
+    assert (f"{n} thing needs attention" if n == 1 else f"{n} things need attention") in args
     assert started == [["bcic", "app", str(path)]]
 
 

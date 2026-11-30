@@ -53,3 +53,19 @@ the live glass key row as designed.
   power-on, black glass keys, one lit indicator, instrument readouts. Moments: the lit key row
   (hero); the PCR replay as a register readout, matching rows joined by a light line.
   Signature: light means trust.
+
+### Decided on 1 December
+
+- **Readable hero text.** The owner found the helper text too small and faint ("meant to fade, not
+  explain"). The lead sentence is 20 px in a pale blue-white with a soft glow from the key blue;
+  key labels are 15 px and brighter, and the faded outer keys keep readable labels; the hero
+  buttons are 48 px tall with 16 px text. All in `app.css`.
+- **Launch.** Minimal and Microsoft-like: on a black screen the M lights up with a bloom, a short
+  line of light passes under it, then the screen fades as the keys rise (centre first) and the
+  words follow. About 1.8 s, pure CSS so it always ends. Skipped by a click or key, by
+  `?report-only`, and by the system's "reduce motion" setting.
+- **Start-up sound.** A tiny chime as the M lights: three soft sine tones (C6, then G6 with a quiet
+  C7) and a short echo, synthesised in `app.js` (no recording), peaking about 22 dB below full
+  scale and gone in about 0.6 s. Only the Mudra window plays it (`window.BCIC_APP`); a report
+  file opened in a browser stays silent. If the system will not play audio without a click, it
+  stays silent rather than chiming late.

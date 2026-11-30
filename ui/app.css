@@ -12,8 +12,60 @@
   text-transform: none;
   letter-spacing: 0;
 }
-.gl-keylabel { font-size: 13px; line-height: 16px; font-weight: 500; }
-.gl-hero-eyebrow { font-size: 14px; font-weight: 500; }
+.gl-keylabel { font-size: 15px; line-height: 20px; font-weight: 500; color: #b4b4b4; }
+.gl-keyslot:has([data-state="far"]) .gl-keylabel { opacity: .8; }      /* the key fades; its name stays readable */
+.gl-hero-eyebrow { font-size: 15px; font-weight: 500; color: var(--glow-200); }
+
+/* ---------- Launch: the M lights up, a line of light passes under it, the keys rise ----------
+   Pure CSS, so it ends even if a script fails. About 1.8 s; skipped by ?report-only (class
+   no-launch), by a click, and by "reduce motion". */
+.launch { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; align-content: center;
+  gap: 28px; background: #000; animation: launch-out .5s ease .95s forwards; }
+.launch-bloom { position: absolute; left: 50%; top: 50%; width: 520px; height: 520px; translate: -50% -50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow-400) 38%, transparent), transparent);
+  opacity: 0; animation: launch-bloom .9s ease-out .1s forwards; pointer-events: none; }
+.launch-mark { position: relative; width: 112px; fill: var(--halo);
+  filter: drop-shadow(0 0 3px var(--white-hot)) drop-shadow(0 0 16px var(--glow-200));
+  opacity: 0; animation: launch-mark .55s cubic-bezier(.2, .8, .2, 1) forwards; }
+.launch-line { position: relative; width: 72px; height: 2px; border-radius: 1px; overflow: hidden;
+  background: color-mix(in srgb, var(--glow-200) 14%, transparent); }
+.launch-line::after { content: ""; position: absolute; inset: 0; width: 40%;
+  background: linear-gradient(90deg, transparent, var(--halo), transparent);
+  transform: translateX(-100%); animation: launch-sweep .7s ease-in-out .3s forwards; }
+@keyframes launch-mark { from { opacity: 0; transform: scale(.92); filter: blur(6px); } to { opacity: 1; transform: none; } }
+@keyframes launch-bloom { 60% { opacity: 1; } to { opacity: .7; } }
+@keyframes launch-sweep { to { transform: translateX(250%); } }
+@keyframes launch-out { to { opacity: 0; visibility: hidden; } }
+@keyframes launch-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+/* One rule animates; each element only sets its start time (--rise), so no rule can override another.
+   The centre key rises first, then its neighbours, then the words under them. */
+html:not(.no-launch):not(.launched) .gl-keyslot,
+html:not(.no-launch):not(.launched) .gl-hero > :not(.gl-keyrow) {
+  animation: launch-rise .65s cubic-bezier(.2, .8, .2, 1) var(--rise, .9s) both; }
+.gl-keyslot:nth-child(4) { --rise: .90s; }
+.gl-keyslot:nth-child(3), .gl-keyslot:nth-child(5) { --rise: .97s; }
+.gl-keyslot:nth-child(2), .gl-keyslot:nth-child(6) { --rise: 1.04s; }
+.gl-hero-eyebrow { --rise: 1.08s; }
+.gl-hero h1 { --rise: 1.14s; }
+.gl-hero p.lead { --rise: 1.20s; }
+.gl-hero-actions { --rise: 1.26s; }
+html.no-launch .launch, html.launched .launch { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .launch { display: none; }
+  html .gl-keyslot, html .gl-hero > * { animation: none !important; }
+}
+
+/* Event log: full width under the expert columns. */
+.panel.events { margin-top: var(--space-6); }
+.panel.events td { vertical-align: top; }
+.panel.events td.type { font-family: var(--font-mono, ui-monospace, monospace); font-size: 12px; color: var(--ink-muted); }
+
+/* Hero text explains, so it is read first: bigger and lit by the same blue as the keys. */
+.gl-hero p.lead { font-size: 20px; line-height: 30px; max-width: 34ch; color: #d6ecfa;
+  text-shadow: 0 0 18px color-mix(in srgb, var(--glow-400) 45%, transparent); }
+.gl-hero-actions { gap: var(--space-3); }
+.gl-hero-actions .gl-btn { height: 48px; padding: 0 28px; font-size: 16px; }
 .gl-count span { font-size: 13px; line-height: 1.4; }
 .gl-evidence dt { font-size: 12px; line-height: 18px; }
 .gl-witness-fact small { font-size: 12px; }
@@ -44,6 +96,8 @@
 [data-sev="amber"] { --sev: var(--warn); }
 [data-sev="red"] { --sev: var(--danger); }
 [data-sev="info"] { --sev: var(--info); }
+.gl-witness[data-sev="amber"] .gl-link {        /* sources disagree, but it needs attention, not alarm */
+  background: repeating-linear-gradient(90deg, var(--warn) 0 4px, transparent 4px 9px); box-shadow: none; }
 
 /* ---------- The M on the centre key: a filled mark, lit by the key ---------- */
 
