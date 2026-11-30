@@ -1,8 +1,4 @@
-"""Command-line entry point: `bin/bcic <command> ...`.
-
-Only the help text exists in B0. Each command is wired up in the block that builds it
-(docs/PLAN.md); until then it says so and exits with EXIT_NOT_BUILT.
-"""
+"""Command-line entry point: `bin/bcic <command> ...`."""
 
 from __future__ import annotations
 
@@ -33,9 +29,9 @@ COMMANDS: list[tuple[str, str, str, str]] = [
      "Desktop notification with the latest verdict", "B3"),
     ("history list|diff|verify", "no",
      "Per-boot history, event-level differences, hash-chain verification", "B5"),
-    ("predict BUNDLE --update FILE", "no",
-     "Predict PCR 7 and its consequences if an update file were applied", "B6"),
-    ("fleet REPORT...", "no",
+    ("predict BUNDLE --scenario NAME|--update FILE", "no",
+     "Predict PCR 7, start-up and disk unlocking if a Secure Boot update were installed", "B6"),
+    ("fleet REPORT.json... [--tsv] [-o FILE]", "no",
      "One table across many machines' reports", "B7"),
 ]
 
@@ -107,7 +103,6 @@ def capture_cmd(args: list[str]) -> int:
     """bcic capture -o DIR [--redact]: run the read-only collector, sandboxed when systemd allows."""
     import argparse
     import os
-    import subprocess
 
     p = argparse.ArgumentParser(prog="bcic capture", description="Copy the boot evidence into a bundle (root).")
     p.add_argument("-o", dest="out", required=True, help="new or empty folder for the bundle")
@@ -126,16 +121,7 @@ def capture_cmd(args: list[str]) -> int:
     if any(out.iterdir()):
         print(f"bcic capture: {out} is not empty.", file=sys.stderr)
         return EXIT_USAGE
-    collector = ["bash", str(COLLECTOR), str(out)] + (["--redact"] if opts.redact else [])
-    if sandbox_available() and not opts.no_sandbox:
-        cmd = ["systemd-run", "--pipe", "--wait", "--quiet", "--collect", *SANDBOX,
-               "-p", f"ReadWritePaths={out}", "-E", "BCIC_SANDBOX=systemd-run " + " ".join(SANDBOX[1::2]),
-               "--", *collector]
-    else:
-        cmd = collector
-        print("bcic capture: systemd-run not available; collecting without the read-only sandbox.",
-              file=sys.stderr)
-    rc = subprocess.run(cmd, timeout=900).returncode
+    rc = _collect(out, opts.redact, opts.no_sandbox, "capture")
     owner = os.environ.get("SUDO_UID"), os.environ.get("SUDO_GID")
     if all(owner):                       # hand the bundle to the user who ran sudo
         for path in [out, *out.rglob("*")]:
@@ -145,6 +131,60 @@ def capture_cmd(args: list[str]) -> int:
         return EXIT_COULD_NOT_ANALYSE
     print(f"Bundle written to {out}. Analyse it with: bin/bcic analyse {out}")
     return EXIT_GREEN
+
+
+def _collect(out: Path, redact: bool, no_sandbox: bool, who: str) -> int:
+    """Run the read-only collector into OUT, inside the systemd sandbox when there is one."""
+    import subprocess
+
+    collector = ["bash", str(COLLECTOR), str(out)] + (["--redact"] if redact else [])
+    if sandbox_available() and not no_sandbox:
+        cmd = ["systemd-run", "--pipe", "--wait", "--quiet", "--collect", *SANDBOX,
+               "-p", f"ReadWritePaths={out}", "-E", "BCIC_SANDBOX=systemd-run " + " ".join(SANDBOX[1::2]),
+               "--", *collector]
+    else:
+        cmd = collector
+        print(f"bcic {who}: systemd-run not available; collecting without the read-only sandbox.",
+              file=sys.stderr)
+    quiet = {"stdout": subprocess.DEVNULL} if who == "check" else {}   # check's stdout is the report alone
+    return subprocess.run(cmd, timeout=900, **quiet).returncode
+
+
+def check_cmd(args: list[str]) -> int:
+    """bcic check [--plain|--expert|--json]: capture to a temporary bundle, analyse it, print the result."""
+    import argparse
+    import os
+    import shutil
+    import tempfile
+
+    from bcic.report import analyse
+    from bcic.views import expert, json, plain
+
+    p = argparse.ArgumentParser(prog="bcic check", description="Check how this machine booted, now (root).")
+    view = p.add_mutually_exclusive_group()
+    view.add_argument("--plain", dest="view", action="store_const", const="plain")
+    view.add_argument("--expert", dest="view", action="store_const", const="expert")
+    view.add_argument("--json", dest="view", action="store_const", const="json")
+    p.add_argument("--no-sandbox", action="store_true", help="run the collector without systemd-run (not recommended)")
+    try:
+        opts = p.parse_args(args)
+    except SystemExit as exc:
+        return EXIT_GREEN if exc.code == 0 else EXIT_USAGE
+    if os.geteuid() != 0:
+        print("bcic check reads the firmware event log, which only root can read.\nRun: sudo bin/bcic check",
+              file=sys.stderr)
+        return EXIT_NOT_ROOT
+    tmp = Path(tempfile.mkdtemp(prefix="bcic-check-"))
+    try:
+        rc = _collect(tmp, False, opts.no_sandbox, "check")
+        if rc != 0:
+            print(f"bcic check: collector exited with status {rc}.", file=sys.stderr)
+            return EXIT_COULD_NOT_ANALYSE
+        report, code = analyse(tmp)
+        sys.stdout.write({"plain": plain, "expert": expert, "json": json}[opts.view or "plain"].render(report))
+        return code
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)       # the temporary bundle this command made
 
 
 def report_cmd(args: list[str]) -> int:
@@ -328,6 +368,11 @@ def main(argv: list[str] | None = None) -> int:
         return analyse_cmd(args[1:])
     if name == "capture":
         return capture_cmd(args[1:])
+    if name == "check":
+        return check_cmd(args[1:])
+    if name == "fleet":
+        from bcic.fleet import fleet_cmd
+        return fleet_cmd(args[1:])
     if name == "predict":
         return predict_cmd(args[1:])
     if name == "history":

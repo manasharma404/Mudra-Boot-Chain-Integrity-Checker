@@ -33,6 +33,22 @@ def test_capture_needs_an_output_folder() -> None:
     assert cli.capture_cmd([]) == cli.EXIT_USAGE
 
 
+def test_check_refuses_without_root(monkeypatch, capsys) -> None:
+    monkeypatch.setattr(os, "geteuid", lambda: 1000, raising=False)
+    assert cli.main(["check"]) == cli.EXIT_NOT_ROOT
+    assert "sudo bin/bcic check" in capsys.readouterr().err
+
+
+@root_only
+def test_check_captures_analyses_and_cleans_up(tmp_path: Path, monkeypatch, capsys) -> None:
+    import tempfile
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    code = cli.check_cmd(["--json", "--no-sandbox"])
+    report = json.loads(capsys.readouterr().out)                  # stdout is the report and nothing else
+    assert code in (0, 1, 2, 3) and report["verdict"]["severity"]
+    assert list(tmp_path.iterdir()) == []                         # the temporary bundle is gone
+
+
 def test_collector_refuses_without_root(tmp_path: Path) -> None:
     if hasattr(os, "geteuid") and os.geteuid() == 0:
         pytest.skip("running as root")
