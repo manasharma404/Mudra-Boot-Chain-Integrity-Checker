@@ -157,11 +157,12 @@ def report_cmd(args: list[str]) -> int:
     p = argparse.ArgumentParser(prog="bcic report", description="Write a single-file HTML report.")
     p.add_argument("bundle")
     p.add_argument("-o", dest="output", required=True)
+    p.add_argument("--history", dest="history", help="include the boot history from this folder (H2)")
     try:
         opts = p.parse_args(args)
     except SystemExit as exc:
         return EXIT_GREEN if exc.code == 0 else EXIT_USAGE
-    report, code = analyse(opts.bundle)
+    report, code = analyse(opts.bundle, history_dir=Path(opts.history) if opts.history else None)
     entry = html.entry_page()
     if entry != "index.html":
         print("bcic report: ui/index.html does not exist yet; using ui/hero.html, which shows only the verdict.",
