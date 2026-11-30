@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="theme/tokens.css">
 <link rel="stylesheet" href="theme/bundle.css">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="finger.css">
 <style>
   html, body { min-height: 100%; margin: 0; background: #000; }
   .gl-stage { min-height: 100vh; --sky-y: 24%; }
@@ -28,6 +29,16 @@
       <div class="gl-keyslot"><button class="gl-key" data-i="2" data-mode="verdict" aria-label="Verdict" aria-pressed="false"><svg class="mark" viewBox="238 484 620 620" aria-hidden="true"><path d="M377.28 663.333L242 939H388.454L528.964 663.333C533.82 654.977 537.684 650.954 548.222 646H397.726C397.726 646 389.508 649.063 385.363 652.648C381.405 656.073 377.28 663.333 377.28 663.333Z"/><path d="M535.383 663.333L435.528 860.882V915.256C435.528 915.256 438.731 924.446 442.899 928.79C448.155 934.27 460.254 937.575 460.254 937.575H630.245C630.245 937.575 609.086 935.629 592.919 921.43C576.157 906.708 575.087 887.713 575.087 887.713V668.557C575.087 668.557 574.85 658.795 559.158 655.023C543.467 651.25 535.383 663.333 535.383 663.333Z"/><path d="M585.073 887.713L583.884 810.783L657.587 659.297C657.587 659.297 661.984 653.74 665.67 651.224C670.569 647.88 679.935 646 679.935 646H833.521C833.521 646 822.769 647.392 817.354 651.224C812.397 654.732 807.607 663.333 807.607 663.333L683.501 908.608C683.501 908.608 661.153 935.913 625.966 928.79C587.688 921.041 585.073 887.713 585.073 887.713Z"/><path d="M715.835 918.58V861.595L817.354 663.333C817.354 663.333 824.011 651.936 839.227 655.023C855.395 658.303 853.968 673.543 853.968 673.543V937.575H735.093C735.093 937.575 726.824 935.425 722.968 932.352C717.937 928.343 715.835 918.58 715.835 918.58Z"/></svg></button><span class="gl-keylabel">Verdict</span></div>
       <div class="gl-keyslot"><button class="gl-key" data-i="3" data-mode="expert" aria-label="Expert view" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="1.6"/><rect x="10" y="10" width="4" height="4" rx=".6"/><path d="M10 3.5v3M14 3.5v3M10 17.5v3M14 17.5v3M3.5 10h3M3.5 14h3M17.5 10h3M17.5 14h3"/></svg></button><span class="gl-keylabel">Expert</span></div>
       <div class="gl-keyslot"><button class="gl-key" data-i="4" data-mode="whatif" aria-label="What-if: predict an update" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20.5V15a5 5 0 0 1 5-5h7.5"/><path d="m15.5 7 3 3-3 3"/><path d="M6 11V4" stroke-dasharray="1.6 2.6"/></svg></button><span class="gl-keylabel">What-if</span></div>
+      <!-- The finger (finger.css, finger.js): shown only while the pointer is near a button. -->
+      <div class="finger" id="finger" aria-hidden="true">
+        <div class="finger-lines">
+          <div class="finger-body">
+            <i class="arm"></i>
+            <i class="fist"><i class="curl c1"></i><i class="curl c2"></i><i class="curl c3"></i><i class="thumb"></i></i>
+            <i class="s1"><i class="s2"><i class="s3"><i class="nail"></i></i></i></i>
+          </div>
+        </div>
+      </div>
     </div>
     <p class="gl-hero-eyebrow" id="eyebrow">This boot</p>
     <h1 class="display-xl" id="headline">Checking how this computer started</h1>
@@ -45,6 +56,15 @@
 <!-- The finger-press intro (ui/FINGER.md). Plays once if the clip exists, then fades to the live keys. -->
 <video class="intro" id="intro" muted playsinline preload="auto" hidden src="intro.webm"></video>
 
+<!-- Horizontal tearing for the finger: noise in thin bands displaces the lines sideways. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <filter id="finger-glitch" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+    <feTurbulence id="fg-noise" type="fractalNoise" baseFrequency="0.004 0.32" numOctaves="1" seed="3" result="n"/>
+    <feDisplacementMap id="fg-disp" in="SourceGraphic" in2="n" scale="2.5" xChannelSelector="R" yChannelSelector="B"/>
+  </filter>
+</svg>
+
 <script src="app.js"></script>
+<script src="finger.js"></script>
 </body>
 </html>

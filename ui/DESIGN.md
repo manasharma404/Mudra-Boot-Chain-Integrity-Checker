@@ -60,5 +60,10 @@ WebGL runs well in pywebview.
   power-on, black glass keys, one lit indicator, instrument readouts. Moments: the finger pressing
   the lit key (hero); the PCR replay as a register readout, matching rows joined by a light line.
   Signature: light means trust.
-- **Finger:** a rendered clip made by a person (spec in `FINGER.md`); the page plays it once, then
-  fades to the live keys. Until it exists the live keys stand alone.
+- **Finger (decided later on 30 November, replaces the rendered clip):** drawn in CSS as a hand of
+  screen-horizontal scanlines, like an old TV, in the Glasslight blues (`finger.css`, `finger.js`).
+  It appears only while the pointer is close to a key or a hero button: powers on like a CRT,
+  unfolds out of a fist joint by joint with an exaggerated overshoot, follows with spring physics
+  (the hand leans against its motion), presses the button it is over, tears and flickers at random,
+  and folds and collapses to a line when the pointer leaves. Off on touch screens and with reduced
+  motion. `FINGER.md` (a rendered intro clip) is optional now.

@@ -1,0 +1,150 @@
+/* The finger: a hand drawn in CRT scanlines that unfolds toward a button when the pointer comes
+   close (ui/DESIGN.md). Owner's direction: lines like an old TV, noisy, glitchy, imperfect, Tron.
+   Colours stay in the Glasslight blue ramp. Everything is sized from --fk, the key size, set by finger.js. */
+
+.finger {
+  --fk: 150px;
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  width: calc(var(--fk) * 3.6);
+  height: calc(var(--fk) * 3.3);
+  pointer-events: none;
+  visibility: hidden;
+  filter: url(#finger-glitch)
+          drop-shadow(0 0 1.5px var(--halo))
+          drop-shadow(0 0 9px var(--glow-400))
+          drop-shadow(0 0 26px var(--signal));
+  will-change: transform;
+}
+.finger.on { visibility: visible; animation: f-flicker 2.7s steps(1, end) infinite; }
+.finger.glitch {                               /* chromatic split in two blues, during a tear */
+  filter: url(#finger-glitch)
+          drop-shadow(6px 0 0 color-mix(in srgb, var(--halo) 55%, transparent))
+          drop-shadow(-7px 0 0 color-mix(in srgb, var(--signal) 85%, transparent))
+          drop-shadow(0 0 10px var(--glow-400));
+}
+
+/* Screen-horizontal scanlines, rolling slowly; the arm dissolves toward the bottom. */
+.finger-lines {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 14%;
+  -webkit-mask-image: repeating-linear-gradient(180deg, #000 0 1.7px, transparent 1.7px 3.8px),
+                      linear-gradient(180deg, #000 0 55%, transparent 92%);
+  mask-image: repeating-linear-gradient(180deg, #000 0 1.7px, transparent 1.7px 3.8px),
+              linear-gradient(180deg, #000 0 55%, transparent 92%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  animation: f-roll 0.9s linear infinite;
+}
+.finger.on .finger-lines { animation: f-roll 0.9s linear infinite, f-power-on 340ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.finger.closing .finger-lines { animation: f-roll 0.9s linear infinite, f-power-off 260ms cubic-bezier(0.6, 0, 0.9, 0.4) 150ms both; }
+
+/* The hand. Origin of .finger-body is the fingertip; --tilt swings the hand about it. */
+.finger-body {
+  position: absolute;
+  left: calc(var(--fk) * 1.8);
+  top: calc(var(--fk) * 0.4);
+  width: 0;
+  height: 0;
+  transform: rotate(var(--tilt, -12deg));
+}
+.finger-body i {
+  position: absolute;
+  display: block;
+  box-sizing: border-box;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--halo) 64%, transparent),
+    color-mix(in srgb, var(--glow-400) 32%, transparent));
+  box-shadow: inset 0 0 0 1.6px color-mix(in srgb, var(--white-hot) 85%, transparent);
+}
+
+/* Index finger: three segments, each hinged at its lower end. Curled into the fist by default. */
+.finger-body .s1, .finger-body .s2, .finger-body .s3 {
+  width: calc(var(--fk) * 0.24);
+  transform-origin: 50% 100%;
+  transition: transform 260ms cubic-bezier(0.55, 0, 0.8, 0.3);
+}
+.finger-body .s1 { left: calc(var(--fk) * -0.12); top: calc(var(--fk) * 0.55); height: calc(var(--fk) * 0.42);
+  border-radius: calc(var(--fk) * 0.08); transform: rotate(-92deg); }
+.finger-body .s2 { left: 0; bottom: calc(100% - 3px); height: calc(var(--fk) * 0.31);
+  border-radius: calc(var(--fk) * 0.08); transform: rotate(-108deg); }
+.finger-body .s3 { left: 0; bottom: calc(100% - 3px); height: calc(var(--fk) * 0.27);
+  border-radius: calc(var(--fk) * 0.12) calc(var(--fk) * 0.12) calc(var(--fk) * 0.07) calc(var(--fk) * 0.07);
+  transform: rotate(-80deg); }
+.finger-body .nail { left: 22%; right: 22%; top: 10%; height: 30%; border-radius: 45% 45% 30% 30%;
+  background: none; box-shadow: inset 0 0 0 1.4px var(--white-hot); }
+
+/* Unfolding: joint by joint, with an exaggerated overshoot past straight, then settling. */
+.finger.open .s1, .finger.open .s2, .finger.open .s3 { transform: rotate(0deg); }
+.finger.open .s1 { transition: transform 560ms cubic-bezier(0.2, 1.65, 0.35, 1) 40ms; }
+.finger.open .s2 { transition: transform 600ms cubic-bezier(0.2, 1.75, 0.35, 1) 130ms; }
+.finger.open .s3 { transition: transform 640ms cubic-bezier(0.2, 1.9, 0.35, 1) 210ms; }
+.finger.open.press .s2 { transform: rotate(5deg); transition: transform 120ms ease-out; }
+.finger.open.press .s3 { transform: rotate(15deg); transition: transform 120ms ease-out; }
+
+/* The rest of the hand: a fist with three curled fingers and a thumb, rising from below. */
+.finger-body .fist {
+  left: calc(var(--fk) * -0.21);
+  top: calc(var(--fk) * 0.84);
+  width: calc(var(--fk) * 0.66);
+  height: calc(var(--fk) * 0.56);
+  border-radius: 38% 48% 46% 42% / 42% 46% 50% 44%;
+  transform-origin: 30% 0;
+  transform: translateY(calc(var(--fk) * 0.55)) rotate(12deg) scale(0.82);
+  transition: transform 300ms cubic-bezier(0.55, 0, 0.8, 0.3);
+}
+.finger.open .fist { transform: none; transition: transform 520ms cubic-bezier(0.22, 1.45, 0.4, 1); }
+.finger-body .curl { left: calc(var(--fk) * -0.07); width: calc(var(--fk) * 0.22); height: calc(var(--fk) * 0.15); border-radius: 50%; }
+.finger-body .c1 { top: calc(var(--fk) * 0.1); }
+.finger-body .c2 { top: calc(var(--fk) * 0.24); }
+.finger-body .c3 { top: calc(var(--fk) * 0.38); width: calc(var(--fk) * 0.19); }
+.finger-body .thumb {
+  left: calc(var(--fk) * 0.03);
+  top: calc(var(--fk) * 0.3);
+  width: calc(var(--fk) * 0.44);
+  height: calc(var(--fk) * 0.15);
+  border-radius: 999px;
+  transform-origin: 0 50%;
+  transform: rotate(-40deg);
+  transition: transform 300ms ease-in;
+}
+.finger.open .thumb { transform: rotate(-22deg); transition: transform 600ms cubic-bezier(0.22, 1.6, 0.4, 1) 180ms; }
+.finger-body .arm {
+  left: calc(var(--fk) * 0.02);
+  top: calc(var(--fk) * 1.3);
+  width: calc(var(--fk) * 0.46);
+  height: calc(var(--fk) * 1.4);
+  border-radius: 40% 40% 0 0 / 18% 18% 0 0;
+  transform-origin: 50% 0;
+  transform: translateY(calc(var(--fk) * 0.55)) rotate(16deg);
+  transition: transform 300ms cubic-bezier(0.55, 0, 0.8, 0.3);
+}
+.finger.open .arm { transform: rotate(16deg); transition: transform 520ms cubic-bezier(0.22, 1.45, 0.4, 1); }
+
+/* The button under the fingertip sinks. */
+.gl-key.is-pressed { --ty: 3px; --sc: 0.97; transition-duration: var(--dur-press); }
+.gl-key.is-pressed:not([data-state="far"]) { filter: brightness(1.18); }
+.gl-btn.is-pressed { transform: translateY(2px); }
+
+@keyframes f-roll {
+  from { -webkit-mask-position: 0 0, 0 0; mask-position: 0 0, 0 0; }
+  to { -webkit-mask-position: 0 7.6px, 0 0; mask-position: 0 7.6px, 0 0; }
+}
+@keyframes f-power-on {          /* a CRT switching on: a bright line opening into the picture */
+  0% { transform: scale(1.25, 0.02); opacity: 0.3; }
+  45% { transform: scale(1.06, 0.55); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes f-power-off {         /* and switching off: the picture collapsing into a line */
+  0% { transform: none; opacity: 1; }
+  60% { transform: scale(1.18, 0.03); opacity: 1; }
+  100% { transform: scale(0, 0.01); opacity: 0; }
+}
+@keyframes f-flicker {
+  0%, 100% { opacity: 1; } 7% { opacity: 0.84; } 8% { opacity: 1; } 31% { opacity: 0.93; }
+  47% { opacity: 0.58; } 48% { opacity: 1; } 73% { opacity: 0.9; } 89% { opacity: 0.76; } 90% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .finger { display: none; } }
