@@ -269,13 +269,32 @@ def predict_cmd(args: list[str]) -> int:
     elif opts.vars_from:
         from bcic import bundle, certs
         from bcic.model import build
-        other = build(bundle.load(opts.vars_from), certs.load_knowledge())
+        loaded = bundle.load(opts.vars_from)
+        if loaded.fatal:
+            print(f"bcic predict: cannot read the bundle {opts.vars_from}: "
+                  + "; ".join(i.expert for i in loaded.issues if i.severity == "red"), file=sys.stderr)
+            return EXIT_COULD_NOT_ANALYSE
+        other = build(loaded, certs.load_knowledge())
+        if not any(n in other.vars for n in pr.VAR_GUID):
+            print(f"bcic predict: {opts.vars_from} has none of PK, KEK, db or dbx.", file=sys.stderr)
+            return EXIT_COULD_NOT_ANALYSE
         replace = {n: (other.vars[n].data if n in other.vars else b"") for n in pr.VAR_GUID}
         name, changes = f"PK, KEK, db and dbx as in {Path(opts.vars_from).name}", []
     else:
-        payload, notes = pr.strip_auth_header(Path(opts.update).read_bytes())
+        from bcic.parsers import esl
+        try:
+            raw = Path(opts.update).read_bytes()
+        except OSError as exc:
+            print(f"bcic predict: cannot read {opts.update}: {exc.strerror}", file=sys.stderr)
+            return EXIT_COULD_NOT_ANALYSE
+        payload, notes = pr.strip_auth_header(raw)
         for n in notes:
             print(f"bcic predict: {n}", file=sys.stderr)
+        parsed = esl.parse(payload)
+        if parsed.problems or not parsed.lists:
+            print(f"bcic predict: {opts.update} is not a signature list (EFI_SIGNATURE_LIST): "
+                  + "; ".join(parsed.problems[:3] or ["it holds no list"]), file=sys.stderr)
+            return EXIT_COULD_NOT_ANALYSE
         name = f"{Path(opts.update).name} appended to {opts.var}"
         changes = [(opts.var, payload)]
     report, code = analyse(opts.bundle, prediction=(name, changes, replace))

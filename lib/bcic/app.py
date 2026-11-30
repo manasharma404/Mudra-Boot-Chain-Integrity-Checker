@@ -77,8 +77,13 @@ def run_app(report_path: Path | None) -> int:
 
 def notify(report_path: Path | None, bcic: str = "bcic") -> int:
     path = report_path or latest_report()
-    if path is None or shutil.which("notify-send") is None:
-        return 0 if path is None else 69
+    if path is None:                     # nothing to say yet (no boot report): no pop-up, a note for a person
+        print("bcic notify: no report yet. The boot service writes one after each start; "
+              "or give one: bcic notify REPORT.json", file=sys.stderr)
+        return 0
+    if shutil.which("notify-send") is None:
+        print("bcic notify: notify-send is missing (Arch: pacman -S libnotify).", file=sys.stderr)
+        return 69
     v = load_report(path)["verdict"]
     attention = v["counts"]["amber"] + v["counts"]["red"]
     body = f"{attention} things need attention" if attention else v["plain"]

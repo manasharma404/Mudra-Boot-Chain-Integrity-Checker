@@ -128,6 +128,15 @@ def test_notify(monkeypatch, tmp_path: Path, report) -> None:
     assert started == [["bcic", "app", str(path)]]
 
 
+def test_notify_says_why_it_did_nothing(monkeypatch, tmp_path: Path, report, capsys) -> None:
+    monkeypatch.setattr(app, "latest_report", lambda *a: None)
+    assert app.notify(None, "bcic") == 0 and "no report yet" in capsys.readouterr().err
+    monkeypatch.setattr(shutil, "which", lambda name: None)
+    path = tmp_path / "r.json"
+    path.write_text(json.dumps(report))
+    assert app.notify(path, "bcic") == 69 and "notify-send is missing" in capsys.readouterr().err
+
+
 @pytest.mark.skipif(shutil.which("systemd-analyze") is None, reason="needs systemd-analyze")
 def test_unit_verifies(tmp_path: Path) -> None:
     fake = tmp_path / "bcic"

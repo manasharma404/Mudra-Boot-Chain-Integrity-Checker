@@ -328,6 +328,19 @@ def test_prediction_from_the_variables_a_vm_ended_up_with(tmp_path: Path) -> Non
     assert cli.predict_cmd([str(base), "--scenario", "add-2023", "--vars-from", str(other)]) == cli.EXIT_USAGE
 
 
+def test_cli_predict_refuses_bad_inputs(tmp_path: Path, capsys) -> None:
+    # Found by the error sweep: a missing update file crashed; random bytes and a missing bundle for
+    # --vars-from gave a confident answer. Each is now "could not analyse", with the reason.
+    base = str(consistent_bundle(tmp_path))
+    junk = tmp_path / "junk.bin"
+    junk.write_bytes(bytes(range(256)) * 8)
+    for args in (["--update", str(tmp_path / "missing.esl")], ["--update", str(junk)],
+                 ["--vars-from", str(tmp_path / "nowhere")], ["--vars-from", str(LOG.parent)]):
+        assert cli.predict_cmd([base, *args, "--json"]) == cli.EXIT_COULD_NOT_ANALYSE, args
+        err = capsys.readouterr().err
+        assert "bcic predict:" in err and "Traceback" not in err
+
+
 def test_cli_predict(tmp_path: Path, capsys) -> None:
     path = consistent_bundle(tmp_path)
     assert cli.predict_cmd([str(path), "--scenario", "revoke-uefi-2011", "--json"]) in (0, 1, 2)
