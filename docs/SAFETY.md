@@ -18,7 +18,7 @@ bcic only reads. These rules apply to every script in this repository, to anyone
 
 ## Before testing on the teammate's laptop
 
-Check whether its disk unlocks with the TPM: `lsblk -f`, then `sudo systemd-cryptenroll /dev/<partition>` (with only a device argument it lists the unlock methods and changes nothing). If there is a `tpm2` row, keep the passphrase or recovery key at hand anyway. bcic never changes PCR 7, but a tired person at 3 a.m. might run something else.
+Check whether its disk unlocks with the TPM, read-only: `sudo cryptsetup luksDump /dev/<partition> | sed -n '/^Tokens:/,/^Digests:/p'`. If there is a `systemd-tpm2` token, keep the passphrase or recovery key at hand anyway. bcic never changes PCR 7, but a tired person at 3 a.m. might run something else.
 
 ## Privacy
 

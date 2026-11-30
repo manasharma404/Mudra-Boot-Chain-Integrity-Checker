@@ -35,9 +35,11 @@ Size facts for tests: a db holding the two 2011 certificates is 3,143 bytes of d
 
 ## The teammate's routine
 
+Step-by-step version for the teammate, with install lines per distribution: `docs/TEAMMATE.md`.
+
 Once:
 1. `sudo pacman -S --needed tpm2-tools mokutil efitools sbsigntools openssl python python-cryptography python-yaml` (or the equivalent on their distribution; tell the owner which one).
-2. Check disk unlocking: `lsblk -f`, then `sudo systemd-cryptenroll /dev/<luks partition>` (with only a device it lists unlock methods and changes nothing). If there is a `tpm2` row, find the recovery key or passphrase before anything else.
+2. Check disk unlocking with a read-only command: `sudo cryptsetup luksDump /dev/<luks partition> | sed -n '/^Tokens:/,/^Digests:/p'`. If there is a `systemd-tpm2` token, find the recovery key or passphrase before anything else. (We avoid `systemd-cryptenroll` here: it only lists with a bare device, but one extra flag enrols or wipes.)
 
 Every capture:
 3. `sudo bash tools/quick-capture.sh` and send the `.tar.gz` it names. It is read-only and leaves out serial numbers, UUIDs, EK certificates and network identities. Add `--redact` to also drop partition GUIDs and the kernel command line.
