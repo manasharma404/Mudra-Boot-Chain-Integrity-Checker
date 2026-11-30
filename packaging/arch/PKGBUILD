@@ -1,0 +1,32 @@
+# Arch package for bcic, built from this checkout: cd packaging/arch && makepkg -si
+# Installs the code to /usr/lib/bcic, the command to /usr/bin/bcic, the boot service and the login
+# notification. Nothing runs until you enable the service: sudo systemctl enable bcic-collect.service
+pkgname=bcic
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Boot Chain Integrity Checker: checks how this Linux machine booted, read-only"
+arch=('any')
+url="https://github.com/manasharma404/bcic"
+license=('LicenseRef-PENDING')
+# The collector also uses bash, coreutils, findutils, gawk, grep, sed, util-linux and systemd: all in base.
+depends=('python' 'python-cryptography' 'python-yaml')
+optdepends=('python-pywebview: the Mudra desktop window (bcic app)'
+            'libnotify: the verdict as a notification at login (bcic notify)'
+            'tpm2-tools: PCR values and TPM capabilities when sysfs lacks them'
+            'mokutil: Machine Owner Key state in captures'
+            'cryptsetup: which disks unlock with the TPM'
+            'fwupd: firmware security attributes (witness W8)')
+
+_root=$(realpath "$startdir/../..")
+
+package() {
+  install -d "$pkgdir/usr/lib/bcic" "$pkgdir/usr/bin"
+  cp -r --no-preserve=ownership "$_root"/{lib,ui,texts,knowledge,schema} "$pkgdir/usr/lib/bcic/"
+  find "$pkgdir/usr/lib/bcic" -name __pycache__ -type d -prune -exec rm -rf {} +
+  install -Dm755 "$_root/bin/bcic" "$pkgdir/usr/lib/bcic/bin/bcic"
+  ln -s /usr/lib/bcic/bin/bcic "$pkgdir/usr/bin/bcic"
+  install -Dm644 "$_root/packaging/systemd/bcic-collect.service" "$pkgdir/usr/lib/systemd/system/bcic-collect.service"
+  install -Dm644 "$_root/packaging/autostart/bcic-notify.desktop" "$pkgdir/etc/xdg/autostart/bcic-notify.desktop"
+  install -Dm644 -t "$pkgdir/usr/share/doc/bcic" "$_root/README.md" \
+    "$_root"/docs/{SAFETY,ARCHITECTURE,FINDINGS,SPEC,TESTING}.md
+}
