@@ -74,11 +74,12 @@ def analyse_cmd(args: list[str]) -> int:
     view.add_argument("--expert", dest="view", action="store_const", const="expert")
     view.add_argument("--json", dest="view", action="store_const", const="json")
     p.add_argument("-o", dest="output", help="write to FILE instead of the terminal")
+    p.add_argument("--history", dest="history", help="compare with this history folder (H2)")
     try:
         opts = p.parse_args(args)
     except SystemExit as exc:
         return EXIT_GREEN if exc.code == 0 else EXIT_USAGE
-    report, code = analyse(opts.bundle)
+    report, code = analyse(opts.bundle, history_dir=Path(opts.history) if opts.history else None)
     text = {"plain": plain, "expert": expert, "json": json}[opts.view or "plain"].render(report)
     if opts.output:
         Path(opts.output).parent.mkdir(parents=True, exist_ok=True)
@@ -169,6 +170,66 @@ def report_cmd(args: list[str]) -> int:
     return code
 
 
+def history_cmd(args: list[str]) -> int:
+    """bcic history list|verify|diff A B|add BUNDLE [--dir DIR]"""
+    import argparse
+
+    from bcic import history
+    from bcic.parsers.eventlog import parse
+
+    p = argparse.ArgumentParser(prog="bcic history", description="The tamper-evident record of every boot.")
+    p.add_argument("action", choices=["list", "verify", "diff", "add"])
+    p.add_argument("items", nargs="*", help="diff: two record numbers or bundles; add: a bundle")
+    p.add_argument("--dir", help="history folder (default: /var/lib/bcic/history, else ~/.local/share/bcic/history)")
+    try:
+        opts = p.parse_args(args)
+    except SystemExit as exc:
+        return EXIT_GREEN if exc.code == 0 else EXIT_USAGE
+    store = Path(opts.dir) if opts.dir else history.default_store()
+
+    if opts.action == "list":
+        for r in history.records(store):
+            print(f"{r.get('seq'):>4}  {r.get('captured_utc', '?'):<21} {r.get('severity', '?'):<6} "
+                  f"boot {r.get('boot_id', '?')}  {str(r.get('hash', ''))[:16]}")
+        return EXIT_GREEN
+    if opts.action == "verify":
+        problems = history.verify(store)
+        for line in problems:
+            print(line)
+        n = len(history.records(store))
+        print(f"{n} records: " + ("the chain verifies." if not problems else "the chain is BROKEN."))
+        print("Limit: root can rewrite the whole chain, and removing the newest record is not detectable here.")
+        return EXIT_GREEN if not problems else EXIT_RED
+    if opts.action == "add":
+        if len(opts.items) != 1:
+            return EXIT_USAGE
+        rec = history.add(store, Path(opts.items[0]))
+        print(f"record {rec['seq']}: {rec['hash']}")
+        return EXIT_GREEN
+    if len(opts.items) != 2:
+        print("bcic history diff needs two record numbers or two bundles", file=sys.stderr)
+        return EXIT_USAGE
+
+    def log_of(item: str):
+        if item.isdigit():
+            data = history.stored_log(store, int(item))
+        else:
+            from bcic import bundle
+            data = bundle.load(item).read("eventlog/binary_bios_measurements")
+        if data is None:
+            raise SystemExit(f"bcic history: no event log for {item}")
+        return parse(data)
+
+    drift = history.diff(log_of(opts.items[0]), log_of(opts.items[1]))
+    if not drift:
+        print("Nothing changed between these two boots.")
+    for d in drift:
+        mark = "" if d["explained"] else "  [unexplained]"
+        print(f"PCR {d['pcr']:>2}  {d['change']}{mark}")
+        print(f"        {d['explanation']}")
+    return EXIT_GREEN
+
+
 def _report_arg(args: list[str]) -> Path | None:
     return Path(args[0]) if args and not args[0].startswith("-") else None
 
@@ -184,6 +245,8 @@ def main(argv: list[str] | None = None) -> int:
         return analyse_cmd(args[1:])
     if name == "capture":
         return capture_cmd(args[1:])
+    if name == "history":
+        return history_cmd(args[1:])
     if name == "report":
         return report_cmd(args[1:])
     if name == "app":

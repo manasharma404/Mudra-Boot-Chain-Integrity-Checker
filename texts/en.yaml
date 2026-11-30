@@ -395,3 +395,57 @@ RO.SHIM.SIGNERS@2011only:
   - Before you do, check that this computer has the 2023 certificate (see "Missing the 2023 certificate for Linux boot loaders").
   plain: The first program your computer starts (shim) is signed only with Microsoft's 2011 certificate. Shims released after mid-2026 carry only the 2023 signature, so plan the update.
   title: Your boot loader carries only the 2011 signature
+H2.CHAIN@ok:
+  draft: true
+  fix: []
+  plain: Every saved start-up record is intact and in order.
+  title: The start-up history is intact
+H2.DRIFT:
+  draft: true
+  fix: []
+  plain: '{count} things changed since the previous start; {unexplained} of them have no explanation rule yet. Each is listed in History.'
+  title: What changed since the last start
+H2.DRIFT@none:
+  draft: true
+  fix: []
+  plain: Nothing changed in how this computer started since the previous recorded start.
+  title: Nothing changed since the last start
+DRIFT@FIRMWARE:
+  draft: true
+  plain: The computer's firmware (BIOS) was updated or its start-up code changed.
+DRIFT@BOOTMENU:
+  draft: true
+  plain: 'The boot menu changed ({what}): an entry was added, removed or reordered.'
+DRIFT@FWCONFIG:
+  draft: true
+  plain: 'A firmware setting changed ({what}).'
+DRIFT@OPTIONROM:
+  draft: true
+  plain: The firmware on an add-in card (graphics, network or storage) changed.
+DRIFT@BOOTLOADER:
+  draft: true
+  plain: 'Your boot loader or kernel was updated ({what}).'
+DRIFT@PARTITIONS:
+  draft: true
+  plain: The disk's partition table changed.
+DRIFT@SBDB:
+  draft: true
+  plain: 'The Secure Boot database {what} was updated.'
+DRIFT@SBSTATE:
+  draft: true
+  plain: 'The Secure Boot setting changed ({what}).'
+DRIFT@APPROVER:
+  draft: true
+  plain: A different certificate approved the boot loader at this start.
+DRIFT@GRUBCMD:
+  draft: true
+  plain: 'The commands GRUB ran changed ({what}).'
+DRIFT@GRUBFILES:
+  draft: true
+  plain: 'A file GRUB loaded changed ({what}).'
+DRIFT@MOK:
+  draft: true
+  plain: The extra keys your boot loader trusts (Machine Owner Keys) changed.
+DRIFT@UNEXPLAINED:
+  draft: true
+  plain: 'Something in PCR {pcr} changed ({what}) that bcic has no rule for yet. It is listed so nothing is hidden.'

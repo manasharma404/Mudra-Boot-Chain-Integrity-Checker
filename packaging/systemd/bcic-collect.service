@@ -11,7 +11,9 @@ Type=oneshot
 StateDirectory=bcic
 UMask=0022
 ExecStart=/usr/bin/bcic capture --no-sandbox --redact -o /var/lib/bcic/boots/%b
-ExecStart=/usr/bin/bcic analyse /var/lib/bcic/boots/%b --json -o /var/lib/bcic/reports/%b.json
+ExecStart=/usr/bin/bcic analyse /var/lib/bcic/boots/%b --history /var/lib/bcic/history --json -o /var/lib/bcic/reports/%b.json
+# Record this boot in the tamper-evident history (H2) after comparing with the previous one.
+ExecStart=/usr/bin/bcic history add /var/lib/bcic/boots/%b --dir /var/lib/bcic/history
 # analyse exits 1 (amber) or 2 (red) when it finds something: still a successful run.
 SuccessExitStatus=1 2
 ProtectKernelTunables=yes

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import re
 from pathlib import Path
 
@@ -105,8 +106,51 @@ def _source(b: bundle.Bundle) -> dict:
     return src
 
 
+def history_section(m: Model, texts: Texts, store: Path) -> tuple[dict, list[Finding]]:
+    """H2 for this bundle: the chain's state, and what changed since the previous recorded boot."""
+    from bcic import history
+    from bcic.parsers.eventlog import parse
+
+    problems = history.verify(store)
+    recs = [r for r in history.records(store) if isinstance(r.get("seq"), int)]   # skip unreadable ones
+    out = {"chain_ok": not problems,
+           "records": [{k: r.get(k) for k in ("seq", "boot_id", "captured_utc", "severity", "hash")}
+                       for r in recs if isinstance(r.get("seq"), int) and r.get("severity") in ("green", "amber", "red", "info")
+                       and isinstance(r.get("hash"), str)],
+           "drift": []}
+    found: list[Finding] = []
+    ev = [Evidence("chain", p, "history") for p in problems] or [Evidence("records", str(len(recs)), "history")]
+    if problems:
+        first = re.search(r"record (\d+)", problems[0])
+        found.append(make("H2.CHAIN", "red", "history", texts, "; ".join(problems),
+                          params={"seq": first.group(1) if first else "?"}, evidence=ev))
+    else:
+        found.append(make("H2.CHAIN", "green", "history", texts,
+                          f"{len(recs)} records; every hash and link verifies.", variant="ok", evidence=ev))
+    this_boot = str(m.bundle.manifest.get("boot_id", ""))
+    this_log = hashlib.sha256(m.bundle.read("eventlog/binary_bios_measurements") or b"").hexdigest()
+    earlier = [r for r in recs if r.get("eventlog_sha256") != this_log
+               and (this_boot in ("", "redacted", "unknown") or r.get("boot_id") != this_boot)]
+    if earlier and m.log is not None:
+        prev = earlier[-1]
+        data = history.stored_log(store, prev["seq"])
+        if data is not None:
+            drift = history.diff(parse(data), m.log, texts)
+            out["drift"] = [{k: d[k] for k in ("pcr", "change", "explanation", "explained")} for d in drift]
+            unexplained = [d for d in drift if not d["explained"]]
+            pcrs = sorted({d["pcr"] for d in drift})
+            expert = (f"Since record {prev['seq']} ({prev.get('captured_utc', '?')}): "
+                      + (f"{len(drift)} change(s) in PCR {', '.join(map(str, pcrs))}; "
+                         f"{len(unexplained)} unexplained." if drift else "nothing changed."))
+            found.append(make("H2.DRIFT", "info", "history", texts, expert,
+                              variant=None if drift else "none",
+                              params={"count": len(drift), "unexplained": len(unexplained)},
+                              evidence=[Evidence(f"PCR {d['pcr']}", d["change"], "eventlog") for d in drift]))
+    return out, found
+
+
 def analyse(path: str | Path, texts: Texts | None = None,
-            knowledge: certs.Knowledge | None = None) -> tuple[dict, int]:
+            knowledge: certs.Knowledge | None = None, history_dir: Path | None = None) -> tuple[dict, int]:
     texts = texts or load_texts()
     knowledge = knowledge or certs.load_knowledge()
     b = bundle.load(path)
@@ -131,6 +175,9 @@ def analyse(path: str | Path, texts: Texts | None = None,
     agility_report, found_a = agility.analyse(m, texts)
     found += found_a
     found = merge_quirks(found)
+    if history_dir is not None:
+        report["history"], found_h = history_section(m, texts, Path(history_dir))
+        found += found_h
     report["machine"] = _machine(m)
     report["verdict"] = verdict(found, texts)
     report["findings"] = [f.to_dict() for f in found]

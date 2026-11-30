@@ -178,6 +178,26 @@
     return [el("div", { "class": "expert-grid" }, [left, right])];
   }
 
+  function historyView(r) {
+    var h = r.history;
+    if (!h) return [el("p", { "class": "empty", text: "No history in this report. The boot service records every start; analyse with --history to compare." })];
+    var out = [];
+    var sev = h.chain_ok ? "green" : "red";
+    out.push(el("section", { "class": "section" }, [head("What changed since the last start", h.drift.length ? h.drift.length + " changes" : "nothing changed"),
+      h.drift.length ? el("div", { "class": "cards" }, h.drift.map(function (d) {
+        var s = d.explained ? "info" : "amber";
+        return el("article", { "class": "gl-card", "data-sev": s }, [
+          el("div", { "class": "gl-card-head" }, [tag(s, d.explained ? "PCR " + d.pcr : "PCR " + d.pcr + " · no rule yet", true)]),
+          el("h3", { text: d.explanation }), el("p", { "class": "expert", text: d.change })]);
+      })) : el("p", { "class": "empty", text: "Every measurement is the same as at the previous start." })]));
+    out.push(el("section", { "class": "section" }, [head("Recorded starts", h.chain_ok ? "chain verifies" : "chain broken"),
+      el("ul", { "class": "checklist" }, (h.records || []).slice().reverse().map(function (x) {
+        return el("li", { "data-sev": x.severity, title: x.hash }, [icon(x.severity), el("span", { text: "#" + x.seq + " · " + when(x.captured_utc) }),
+          el("small", { text: x.hash.slice(0, 16) + "…" })]);
+      })), tag(sev, h.chain_ok ? "History intact" : "History altered", true)]));
+    return out;
+  }
+
   function laterView(what, block) {
     return [el("p", { "class": "empty", text: what + " arrives with block " + block + "." })];
   }
@@ -189,7 +209,7 @@
     report.setAttribute("data-mode", mode);
     box.textContent = "";
     var views = { verdict: verdictView, plain: plainView, expert: expertView,
-                  history: function () { return laterView("History: what changed between boots, kept in a tamper-evident record,", "B5"); },
+                  history: historyView,
                   whatif: function () { return laterView("What-if: what a Secure Boot update would do before you install it,", "B6"); } };
     views[mode](r).forEach(function (n) { box.appendChild(n); });
   }
