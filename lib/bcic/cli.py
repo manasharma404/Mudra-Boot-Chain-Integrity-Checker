@@ -81,6 +81,7 @@ def analyse_cmd(args: list[str]) -> int:
     report, code = analyse(opts.bundle)
     text = {"plain": plain, "expert": expert, "json": json}[opts.view or "plain"].render(report)
     if opts.output:
+        Path(opts.output).parent.mkdir(parents=True, exist_ok=True)
         with open(opts.output, "w", encoding="utf-8") as fh:
             fh.write(text)
     else:
@@ -145,6 +146,33 @@ def capture_cmd(args: list[str]) -> int:
     return EXIT_GREEN
 
 
+def report_cmd(args: list[str]) -> int:
+    """bcic report BUNDLE -o FILE.html: one self-contained, offline HTML file."""
+    import argparse
+
+    from bcic.report import analyse
+    from bcic.views import html
+
+    p = argparse.ArgumentParser(prog="bcic report", description="Write a single-file HTML report.")
+    p.add_argument("bundle")
+    p.add_argument("-o", dest="output", required=True)
+    try:
+        opts = p.parse_args(args)
+    except SystemExit as exc:
+        return EXIT_GREEN if exc.code == 0 else EXIT_USAGE
+    report, code = analyse(opts.bundle)
+    entry = html.entry_page()
+    if entry != "index.html":
+        print("bcic report: ui/index.html does not exist yet; using ui/hero.html, which shows only the verdict.",
+              file=sys.stderr)
+    Path(opts.output).write_text(html.render(report, entry=entry), encoding="utf-8")
+    return code
+
+
+def _report_arg(args: list[str]) -> Path | None:
+    return Path(args[0]) if args and not args[0].startswith("-") else None
+
+
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     if not args or args[0] in ("-h", "--help", "help"):
@@ -156,6 +184,15 @@ def main(argv: list[str] | None = None) -> int:
         return analyse_cmd(args[1:])
     if name == "capture":
         return capture_cmd(args[1:])
+    if name == "report":
+        return report_cmd(args[1:])
+    if name == "app":
+        from bcic.app import run_app
+        return run_app(_report_arg(args[1:]))
+    if name == "notify":
+        from bcic.app import notify
+        wrapper = Path(__file__).resolve().parents[2] / "bin" / "bcic"
+        return notify(_report_arg(args[1:]), str(wrapper) if wrapper.exists() else "bcic")
     for usage, _root, _what, block in COMMANDS:
         if usage.split()[0] == name:
             print(f"bcic {name}: not built yet (block {block} in docs/PLAN.md).", file=sys.stderr)

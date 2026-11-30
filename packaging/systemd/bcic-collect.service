@@ -1,0 +1,26 @@
+# Capture this boot's evidence and analyse it, once per boot. Read-only (docs/SAFETY.md).
+# The unit is the sandbox, so the collector runs with --no-sandbox inside it.
+[Unit]
+Description=bcic: record and check how this computer booted (read-only)
+Documentation=file:///usr/share/doc/bcic/README.md
+After=local-fs.target tpm2.target
+ConditionPathExists=/sys/firmware/efi
+
+[Service]
+Type=oneshot
+StateDirectory=bcic
+UMask=0022
+ExecStart=/usr/bin/bcic capture --no-sandbox --redact -o /var/lib/bcic/boots/%b
+ExecStart=/usr/bin/bcic analyse /var/lib/bcic/boots/%b --json -o /var/lib/bcic/reports/%b.json
+# analyse exits 1 (amber) or 2 (red) when it finds something: still a successful run.
+SuccessExitStatus=1 2
+ProtectKernelTunables=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/bcic
+PrivateNetwork=yes
+NoNewPrivileges=yes
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

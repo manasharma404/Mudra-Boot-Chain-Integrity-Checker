@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=bcic
+Comment=Show how this computer booted, once per login
+Exec=bcic notify
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
