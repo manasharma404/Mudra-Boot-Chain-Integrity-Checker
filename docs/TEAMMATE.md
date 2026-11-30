@@ -66,7 +66,7 @@ I've sent you `quick-capture.sh`. Save it to your Downloads folder. First check 
 ```bash
 sha256sum ~/Downloads/quick-capture.sh
 ```
-Expected: `4204080192d919116e06b5cdbc32fd9874e6ffbcdb75ab2136fdbdea769f521f`
+Expected: `bd3896ab658cf1c3b0fc67bee7d94713802e786b1ff0b45b7eda380fa92d7f40`
 
 If it doesn't match, stop and tell me. Otherwise run it:
 

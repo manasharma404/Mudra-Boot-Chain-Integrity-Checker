@@ -28,7 +28,26 @@ def collection_findings(b: bundle.Bundle, texts: Texts) -> list[Finding]:
                     for k, v in i.params.items() if v not in ([], "")]
         out.append(make(i.id, i.severity, "collection", texts, i.expert, variant=variant,
                         params=i.params, evidence=evidence))
+    out += readonly_finding(b, texts)
     return out
+
+
+def readonly_finding(b: bundle.Bundle, texts: Texts) -> list[Finding]:
+    """COL.READONLY: how the collector itself saw the firmware-variable store mounted."""
+    raw = b.read("system/efivars-mount.txt")
+    if raw is None:
+        return []
+    opts = raw.decode("ascii", "replace").strip()
+    sandbox = str(b.manifest.get("sandbox", "not recorded"))
+    ev = [Evidence("efivarfs mount, as the collector saw it", opts, "system/efivars-mount.txt"),
+          Evidence("sandbox", sandbox, "manifest.json")]
+    if opts.split(",")[0] == "ro":
+        return [make("COL.READONLY", "green", "collection", texts,
+                     f"The collector saw efivarfs mounted read-only ({opts}). Sandbox: {sandbox}.", evidence=ev)]
+    return [make("COL.READONLY", "info", "collection", texts,
+                 f"The collector saw efivarfs mounted writable ({opts or 'nothing recorded'}). Sandbox: {sandbox}. "
+                 "bcic's code only reads, but the operating system did not enforce it for this capture.",
+                 variant="rw", evidence=ev)]
 
 
 def merge_quirks(found: list[Finding]) -> list[Finding]:

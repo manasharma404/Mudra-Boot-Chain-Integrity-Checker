@@ -10,9 +10,9 @@
 #   --redact   also drop Boot#### entries, the boot ID, the kernel command line and UUIDs in tool output
 #   -o DIR     where to put the tarball (default: the invoking user's home directory)
 #
-# Optional extra guarantee (firmware variables mounted read-only for the script):
-#   sudo systemd-run --pipe --wait -p ProtectKernelTunables=yes -p PrivateNetwork=yes \
-#        -E SUDO_USER="$USER" bash "$PWD/tools/quick-capture.sh"
+# For the operating-system guarantee (firmware variables mounted read-only while capturing),
+# use `sudo bin/bcic capture -o DIR` instead: ProtectKernelTunables alone was not enough on
+# a recent Arch systemd (docs/ARCHITECTURE.md, "Bundle format v1").
 
 set -u
 umask 022

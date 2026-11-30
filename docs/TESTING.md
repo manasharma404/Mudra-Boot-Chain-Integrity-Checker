@@ -67,7 +67,7 @@ Output:    <paste>
 
 | Check | Command | Expected |
 | --- | --- | --- |
-| Collector sandbox makes efivarfs read-only | `sudo systemd-run --pipe --wait -p ProtectKernelTunables=yes findmnt -no OPTIONS /sys/firmware/efi/efivars` | starts with `ro` |
+| Collector sandbox makes efivarfs read-only | `sudo systemd-run --pipe --wait -p ProtectKernelTunables=yes -p ProtectSystem=strict -p PrivateNetwork=yes -p NoNewPrivileges=yes findmnt -no OPTIONS /sys/firmware/efi/efivars` (bcic's own properties; `ProtectKernelTunables` alone gave `rw` on the teammate's Arch laptop) | starts with `ro`; the capture's `system/efivars-mount.txt` must agree |
 | Collector runs end to end | `sudo bin/bcic capture -o /tmp/b` | bundle written, `errors.txt` explains every gap |
 | Units are valid | `systemd-analyze verify packaging/systemd/bcic-collect.service` | no errors |
 

@@ -84,3 +84,23 @@ def test_sandbox_command_has_every_protection(monkeypatch, tmp_path: Path) -> No
                  "NoNewPrivileges=yes", f"ReadWritePaths={(tmp_path / 'b').resolve()}"):
         assert prop in cmd
     assert seen["cmd"][0] == "systemd-run" and "collect.sh" in cmd
+
+
+# --- COL.READONLY: the collector's own view of the efivarfs mount -----------------------------------
+
+@pytest.mark.parametrize("mount,severity", [(b"ro,nosuid,nodev,noexec,relatime\n", "green"),
+                                            (b"rw,nosuid,nodev,noexec,relatime\n", "info"),
+                                            (None, None)])
+def test_readonly_evidence(tmp_path: Path, mount, severity) -> None:
+    from bundles import complete, fixture_files, write_dir
+    files = fixture_files()
+    if mount is not None:
+        files["system/efivars-mount.txt"] = mount
+    report, _ = analyse(write_dir(tmp_path / "b", complete(files, sandbox="systemd-run ProtectSystem=strict")))
+    found = {f["id"]: f for f in report["findings"]}
+    if severity is None:
+        assert "COL.READONLY" not in found
+    else:
+        assert found["COL.READONLY"]["severity"] == severity
+        assert "wording pending" not in found["COL.READONLY"]["title"]
+        assert any("ProtectSystem=strict" in e["value"] for e in found["COL.READONLY"]["evidence"])

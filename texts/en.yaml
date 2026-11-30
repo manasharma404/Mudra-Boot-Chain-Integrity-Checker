@@ -449,3 +449,13 @@ DRIFT@MOK:
 DRIFT@UNEXPLAINED:
   draft: true
   plain: 'Something in PCR {pcr} changed ({what}) that bcic has no rule for yet. It is listed so nothing is hidden.'
+COL.READONLY:
+  draft: true
+  fix: []
+  plain: While bcic copied this evidence, the operating system itself kept the firmware settings read-only, so bcic could not have changed them even by mistake.
+  title: The capture could not change your firmware
+COL.READONLY@rw:
+  draft: true
+  fix: []
+  plain: This evidence was copied without bcic's read-only sandbox. bcic only reads, but this time the operating system did not enforce it.
+  title: Captured without the read-only sandbox
