@@ -232,7 +232,7 @@ def history_cmd(args: list[str]) -> int:
 
 
 def predict_cmd(args: list[str]) -> int:
-    """bcic predict BUNDLE (--scenario add-2023|revoke-uefi-2011 | --update FILE [--var db|dbx|KEK])"""
+    """bcic predict BUNDLE (--scenario add-2023|revoke-uefi-2011 | --update FILE [--var db|dbx|KEK] | --vars-from BUNDLE)"""
     import argparse
 
     from bcic import predict as pr
@@ -244,6 +244,8 @@ def predict_cmd(args: list[str]) -> int:
     p.add_argument("--scenario", choices=sorted(pr.SCENARIOS))
     p.add_argument("--update", help="an update file: signed (EFI_VARIABLE_AUTHENTICATION_2) or a bare signature list")
     p.add_argument("--var", choices=["db", "dbx", "KEK"], default="db", help="the variable --update appends to")
+    p.add_argument("--vars-from", metavar="BUNDLE",
+                   help="take PK, KEK, db and dbx exactly as another bundle has them (vm/ground-truth.sh)")
     view = p.add_mutually_exclusive_group()
     view.add_argument("--plain", dest="view", action="store_const", const="plain")
     view.add_argument("--expert", dest="view", action="store_const", const="expert")
@@ -257,19 +259,26 @@ def predict_cmd(args: list[str]) -> int:
     if opts.view == "html" and not opts.output:
         print("bcic predict: --html needs -o FILE.html", file=sys.stderr)
         return EXIT_USAGE
-    if bool(opts.scenario) == bool(opts.update):
-        print("bcic predict: give exactly one of --scenario or --update", file=sys.stderr)
+    if sum(map(bool, (opts.scenario, opts.update, opts.vars_from))) != 1:
+        print("bcic predict: give exactly one of --scenario, --update or --vars-from", file=sys.stderr)
         return EXIT_USAGE
+    replace = None
     if opts.scenario:
         name = f"scenario {opts.scenario}"
         changes = [(var, pr.esl_for(ids)) for var, ids in pr.SCENARIOS[opts.scenario]]
+    elif opts.vars_from:
+        from bcic import bundle, certs
+        from bcic.model import build
+        other = build(bundle.load(opts.vars_from), certs.load_knowledge())
+        replace = {n: (other.vars[n].data if n in other.vars else b"") for n in pr.VAR_GUID}
+        name, changes = f"PK, KEK, db and dbx as in {Path(opts.vars_from).name}", []
     else:
         payload, notes = pr.strip_auth_header(Path(opts.update).read_bytes())
         for n in notes:
             print(f"bcic predict: {n}", file=sys.stderr)
         name = f"{Path(opts.update).name} appended to {opts.var}"
         changes = [(opts.var, payload)]
-    report, code = analyse(opts.bundle, prediction=(name, changes))
+    report, code = analyse(opts.bundle, prediction=(name, changes, replace))
     if "prediction" not in report:
         print("bcic predict: the bundle has no event log, so nothing can be predicted.", file=sys.stderr)
         return EXIT_COULD_NOT_ANALYSE

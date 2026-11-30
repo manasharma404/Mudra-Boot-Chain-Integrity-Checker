@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import json
 import struct
 import uuid
 from pathlib import Path
@@ -303,6 +304,28 @@ def test_report_prediction_validates_and_warns_luks(tmp_path: Path) -> None:
     assert report["prediction"]["luks"] == [{"device": "nvme0n1p2", "pcrs": [7], "affected": True}]
     for f in report["findings"]:
         assert "wording pending" not in f["title"], f["id"]
+
+
+def test_prediction_from_the_variables_a_vm_ended_up_with(tmp_path: Path) -> None:
+    # The ground truth (vm/ground-truth.sh) predicts twice: from the update, and from the bytes the VM
+    # really ended up with. When the firmware wrote exactly the EDK2 append, the two agree.
+    base = consistent_bundle(tmp_path / "before")
+    m = model_of(base)
+    changes = [(v, pr.esl_for(ids)) for v, ids in pr.SCENARIOS["add-2023"]]
+    after = {n: (m.vars[n].data if n in m.vars else b"") for n in pr.VAR_GUID}
+    for var, payload in changes:
+        after[var] = pr.append(after[var], payload)[0]
+    from_vars = pr.predict(m, "vars", [], replace=after)
+    assert from_vars.predicted == pr.predict(m, "add-2023", changes).predicted
+    assert sorted(from_vars.replaced) == ["KEK", "db"]
+    assert pr.predict(m, "same", [], replace=dict(after, KEK=m.vars["KEK"].data, db=m.vars["db"].data)).replaced == []
+    # The command line takes the variables from another bundle.
+    other = consistent_bundle(tmp_path / "after", **{f"efivars/KEK-{GLOBAL}": efivar_file(after["KEK"]),
+                                                     f"efivars/db-{DBGUID}": efivar_file(after["db"])})
+    assert cli.predict_cmd([str(base), "--vars-from", str(other), "--json", "-o", str(tmp_path / "p.json")]) in (0, 1, 2)
+    report = json.loads((tmp_path / "p.json").read_text())
+    assert [r["predicted"] for r in report["prediction"]["pcr7"]] == [from_vars.predicted[b].hex() for b in sorted(from_vars.predicted)]
+    assert cli.predict_cmd([str(base), "--scenario", "add-2023", "--vars-from", str(other)]) == cli.EXIT_USAGE
 
 
 def test_cli_predict(tmp_path: Path, capsys) -> None:

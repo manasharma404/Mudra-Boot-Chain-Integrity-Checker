@@ -290,10 +290,13 @@ class Prediction:
     secure_boot: bool | None = None                         # at this boot; off means the firmware checks nothing
     model_matches_log: bool | None = None                   # does the model reproduce this boot's approvers?
     notes: list[str] = field(default_factory=list)
+    replaced: list[str] = field(default_factory=list)       # variables set to given bytes (predict(replace=...))
 
 
-def predict(m, update_name: str, changes: list[tuple[str, bytes]]) -> Prediction:
-    """changes: (variable, ESL to append). m: a bcic.model.Model with an event log."""
+def predict(m, update_name: str, changes: list[tuple[str, bytes]],
+            replace: dict[str, bytes] | None = None) -> Prediction:
+    """changes: (variable, ESL to append). replace: variables to set to exactly these bytes instead (the
+    ground truth's second prediction, from what a VM really ended up with). m: a bcic.model.Model."""
     if m.log is None or m.replay is None:
         raise ValueError("the bundle has no event log: nothing to predict from")
     now_vars = {n: (m.vars[n].data if n in m.vars else b"") for n in VAR_GUID}
@@ -303,9 +306,11 @@ def predict(m, update_name: str, changes: list[tuple[str, bytes]]) -> Prediction
         new_vars[var], added, dropped = append(new_vars[var], payload)
         a0, d0 = counts.get(var, (0, 0))
         counts[var] = (a0 + added, d0 + dropped)
+    replaced = [v for v, data in (replace or {}).items() if v in new_vars and data != new_vars[v]]
+    new_vars.update({v: replace[v] for v in replaced})
     start = {b: m.replay.start_value(b, 7) for b in m.replay.pcrs}
     current = replay_pcr7(m.log, start, {}, None)
-    p = Prediction(update_name, counts, current, current)
+    p = Prediction(update_name, counts, current, current, replaced=replaced)
 
     # Approval for every boot program PCR 4 recorded that is on the ESP. Several files can share one
     # Authenticode hash (a signed copy and its unsigned original): take the one at the path the

@@ -168,21 +168,23 @@ def history_section(m: Model, texts: Texts, store: Path) -> tuple[dict, list[Fin
     return out, found
 
 
-def prediction_section(m: Model, texts: Texts, name: str, changes: list) -> tuple[dict, list[Finding]]:
+def prediction_section(m: Model, texts: Texts, name: str, changes: list,
+                       replace: dict[str, bytes] | None = None) -> tuple[dict, list[Finding]]:
     """H1: what the update would do to PCR 7, to booting and to TPM-unlocked disks."""
     from bcic import predict as pr
     from bcic.checks.encryption import tpm_volumes
 
-    p = pr.predict(m, name, changes)
+    p = pr.predict(m, name, changes, replace)
     found: list[Finding] = []
     banks = sorted(p.current)
     changed = [b for b in banks if p.current[b] != p.predicted[b]]
-    what = "; ".join(f"{v}: {a} added, {d} already present" for v, (a, d) in p.changes.items())
+    what = "; ".join([f"{v}: {a} added, {d} already present" for v, (a, d) in p.changes.items()]
+                     + [f"{v} replaced" for v in p.replaced])
     validated = {True: "the model reproduced this boot's logged approver", False: "the model did NOT reproduce this boot's logged approver",
                  None: "no boot program on the ESP to check the model against"}[p.model_matches_log]
     model = f"{pr.MODEL}; {validated}"
     ev = [Evidence(f"PCR 7 {b}", f"now {p.current[b].hex()} predicted {p.predicted[b].hex()}", "prediction") for b in banks]
-    expert = (f"{name} ({what}). PCR 7 " + ("changes in " + ", ".join(changed) if changed else "stays the same")
+    expert = (f"{name} ({what or 'no variable changes'}). PCR 7 " + ("changes in " + ", ".join(changed) if changed else "stays the same")
               + f". {model}." + (" " + " ".join(p.notes) if p.notes else ""))
     found.append(make("H1.PCR7", "info", "prediction", texts, expert, variant=None if changed else "same",
                       params={"update": name}, evidence=ev))
@@ -239,7 +241,8 @@ def prediction_section(m: Model, texts: Texts, name: str, changes: list) -> tupl
 
 def analyse(path: str | Path, texts: Texts | None = None,
             knowledge: certs.Knowledge | None = None, history_dir: Path | None = None,
-            prediction: tuple[str, list] | None = None) -> tuple[dict, int]:
+            prediction: tuple | None = None) -> tuple[dict, int]:
+    """prediction: (name, changes) or (name, changes, replace), as prediction_section takes them."""
     texts = texts or load_texts()
     knowledge = knowledge or certs.load_knowledge()
     b = bundle.load(path)
