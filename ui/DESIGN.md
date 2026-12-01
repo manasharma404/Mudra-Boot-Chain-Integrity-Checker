@@ -4,8 +4,8 @@ The interface follows the **bcic Glasslight** design system (the owner's UI kit)
 fonts, icons) and its working home screen is `hero.html`. Where this file and the design system
 disagree, this file wins: it records the owner's later decisions.
 
-When building or polishing any screen, run the `/unslop` skill over it to remove generated-looking
-details.
+When building or polishing any screen, remove generated-looking details (glows on chrome, uppercase
+labels, emoji).
 
 ## Decided
 
@@ -35,7 +35,7 @@ the live glass key row as designed.
 `theme/icons/logo-mudra-wordmark.svg`: the owner's "Mudra." wordmark, white on transparent,
 1822x1822 canvas.
 
-### Decided on 30 November (after the /unslop audit)
+### Decided on 30 November (after a design audit)
 
 - **Keep as designed:** the glow (lit key, bloom, sky), the film grain, the breathing bloom and
   the key tilt. The audit flagged them; the owner keeps them. Do not "fix" them.

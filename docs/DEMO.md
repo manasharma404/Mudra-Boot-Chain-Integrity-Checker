@@ -14,7 +14,7 @@ docker run --rm -it -v "${PWD}:/src" -w /src bcic-vm bash
 2. Lab results are current: `bash vm/ground-truth.sh` (about 15 minutes in Docker; see `docs/TESTING.md`). Check that `vm/results.tsv` says yes or `-` in every "right" column.
 3. Build the demo pages: `bash tools/demo-prep.sh`. It ends with "Ready" and lists `demo/`; step 3c must say "predicted = actual".
 4. Open every page in `demo/` once in the browser you will present with, and press each key (History, Plain, Verdict, Expert, What-if).
-5. Record the backup video of steps 1 to 5.
+5. Rehearse steps 1 to 5 once end to end with both laptops.
 
 ## Start order on the day
 
@@ -98,7 +98,7 @@ Then the limits, before anyone asks: bcic runs on the machine it checks, so kern
 | --- | --- |
 | A `bin/bcic` command fails | Show the same thing from the prebuilt page in `demo/` (they need nothing running) |
 | A page opens black or without the glow | Reload it; if it persists, add `?report-only` to the address |
-| Docker will not start on Windows | Present from the pages in `demo/` and the backup video |
+| Docker will not start on Windows | Present from the pages in `demo/` |
 | Someone asks for the VM evidence | `vm/work/runs/*/serial.log` (the firmware's own messages) and the bundles next to them |
 | The history edit does not fail `verify` | Check the `sed` changed the file (`grep captured_utc demo/history/000002.json`), then rerun `bash tools/demo-prep.sh` |
-| Anything else | Backup video |
+| Anything else | Say what happened, then show the prebuilt page for that step |

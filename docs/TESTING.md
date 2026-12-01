@@ -63,7 +63,7 @@ Actual:    <what happened>
 Output:    <paste>
 ```
 
-## Checks only a person can run
+## Checks that need root on a real machine
 
 | Check | Command | Expected |
 | --- | --- | --- |
@@ -118,6 +118,5 @@ Every run makes new lab keys, so the PCR values in the table change from run to 
 
 - Captures from both laptops and every VM state are in `captures/`.
 - An exported HTML report for each, as a fallback if the app fails.
-- The backup demo video.
 - Nothing needs the network.
 - The teammate's recovery key is at hand.

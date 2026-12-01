@@ -1,0 +1,10 @@
+bcic: Boot Chain Integrity Checker
+Copyright 2026 Mana Sharma and Gaurang Goel. All rights reserved.
+
+Final-semester capstone project, CSET-213, Bennett University.
+
+Third-party material:
+- fixtures/eventlog/*.bin and their golden decodes come from the tpm2-tools test suite,
+  BSD licence: fixtures/eventlog/LICENSE-tpm2-tools.
+- knowledge/certs/*.der are Microsoft's public Secure Boot certificates, included so bcic can
+  recognise them by fingerprint.

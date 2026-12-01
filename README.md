@@ -159,8 +159,6 @@ Run the tests with `python3 -m pytest -q` and `bats tests/`.
 
 ## Project
 
-Capstone project for CSET-213, Bennett University, 2026.
+Final-semester capstone project for CSET-213, Bennett University, 2026, built by Mana Sharma and Gaurang Goel.
 
-Team: PENDING.
-
-Licence: PENDING. The event logs in `fixtures/eventlog/` come from the tpm2-tools test suite under its BSD licence (`fixtures/eventlog/LICENSE-tpm2-tools`).
+Copyright 2026 Mana Sharma and Gaurang Goel, all rights reserved (see `COPYING`). The event logs in `fixtures/eventlog/` come from the tpm2-tools test suite under its BSD licence (`fixtures/eventlog/LICENSE-tpm2-tools`).
