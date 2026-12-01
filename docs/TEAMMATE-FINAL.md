@@ -10,8 +10,10 @@ This is the dress rehearsal for tomorrow's demo and viva. Your laptop is the one
 
 ## 1. Update and install
 
+The repository's history was tidied on 1 December, so a plain `git pull` will refuse. Run this once instead. It replaces the tracked files with the new history; your captures and other untracked files stay.
+
 ```bash
-cd ~/bcic && git pull
+cd ~/bcic && git fetch origin && git reset --hard origin/main
 ```
 
 ```bash
