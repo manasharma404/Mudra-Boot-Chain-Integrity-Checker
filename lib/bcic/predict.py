@@ -31,11 +31,11 @@ import hashlib
 import struct
 import uuid
 from dataclasses import dataclass, field
-from pathlib import Path
 
 from cryptography import x509
 from cryptography.hazmat.primitives.serialization import pkcs7
 
+from bcic import knowledge
 from bcic.parsers import esl, pe
 from bcic.parsers.eventlog import (EV_EFI_BOOT_SERVICES_APPLICATION, EV_EFI_VARIABLE_AUTHORITY,
                                    EV_EFI_VARIABLE_DRIVER_CONFIG, EV_NO_ACTION)
@@ -49,7 +49,6 @@ MICROSOFT_OWNER = "77fa9abd-0359-4d32-bd60-28f4e78f784b"
 GLOBAL = "8be4df61-93ca-11d2-aa0d-00e098032b8c"
 IMAGE_DB = "d719b2cb-3d3a-4596-a3bc-dad00e67656f"
 VAR_GUID = {"PK": GLOBAL, "KEK": GLOBAL, "db": IMAGE_DB, "dbx": IMAGE_DB}
-KNOWLEDGE = Path(__file__).resolve().parents[2] / "knowledge" / "certs"
 HASHES = {"sha1": hashlib.sha1, "sha256": hashlib.sha256, "sha384": hashlib.sha384, "sha512": hashlib.sha512}
 
 
@@ -99,7 +98,7 @@ def esl_for(cert_ids: list[str], owner: str = MICROSOFT_OWNER) -> bytes:
     """One X.509 signature list per certificate, as Microsoft's updates and virt-fw-vars write them."""
     out = b""
     for cid in cert_ids:
-        der = (KNOWLEDGE / f"{cid}.der").read_bytes()
+        der = (knowledge.path("certs", f"{cid}.der")).read_bytes()
         out += _list_bytes(uuid.UUID(X509_TYPE).bytes_le, b"", 16 + len(der), [uuid.UUID(owner).bytes_le + der])
     return out
 

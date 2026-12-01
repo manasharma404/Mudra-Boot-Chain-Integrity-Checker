@@ -35,6 +35,8 @@ COMMANDS: list[tuple[str, str, str, str]] = [
      "Predict PCR 7, start-up and disk unlocking if a Secure Boot update were installed", "B6"),
     ("fleet REPORT.json... [--tsv] [-o FILE]", "no",
      "One table across many machines' reports", "B7"),
+    ("knowledge verify [DIR]", "no",
+     "Check the signature on the knowledge pack (known certificates and dates)", "B8"),
 ]
 
 
@@ -307,6 +309,23 @@ def history_cmd(args: list[str]) -> int:
     return EXIT_GREEN
 
 
+def knowledge_cmd(args: list[str]) -> int:
+    """bcic knowledge verify [DIR]: check a knowledge pack's signature and file hashes."""
+    from bcic import knowledge
+
+    if not args or args[0] != "verify" or len(args) > 2:
+        print("usage: bcic knowledge verify [DIR]", file=sys.stderr)
+        return EXIT_USAGE
+    pack = knowledge.verify(Path(args[1])) if len(args) == 2 else knowledge.active()
+    if pack.valid:
+        print(f"{pack.path}: knowledge pack {pack.version}, signature and every file hash verify.")
+        return EXIT_GREEN
+    print(f"{pack.path}: does NOT verify:", file=sys.stderr)
+    for p in pack.problems:
+        print(f"  {p}", file=sys.stderr)
+    return EXIT_RED
+
+
 def predict_cmd(args: list[str]) -> int:
     """bcic predict BUNDLE (--scenario add-2023|revoke-uefi-2011 | --update FILE [--var db|dbx|KEK] | --vars-from BUNDLE)"""
     import argparse
@@ -408,6 +427,8 @@ def main(argv: list[str] | None = None) -> int:
         return preflight_cmd(args[1:])
     if name == "check":
         return check_cmd(args[1:])
+    if name == "knowledge":
+        return knowledge_cmd(args[1:])
     if name == "fleet":
         from bcic.fleet import fleet_cmd
         return fleet_cmd(args[1:])

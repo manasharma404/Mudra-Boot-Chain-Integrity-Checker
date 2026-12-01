@@ -9,22 +9,21 @@ a 2011 signature and that lacks a 2023-signed one is on the old chain.
 
 from __future__ import annotations
 
-from pathlib import Path
 
 from cryptography import x509
 from cryptography.hazmat.primitives.serialization import pkcs7
 
+from bcic import knowledge
 from bcic.findings import Evidence, Finding, Texts, make
 from bcic.model import Model
 from bcic.parsers import pe
 
 CAT = "rollover"
-KNOWLEDGE = Path(__file__).resolve().parents[3] / "knowledge"
 THIRD_PARTY = ("uefi-ca-2011", "uefi-ca-2023")
 
 
 def ms_cas(ids: tuple[str, ...] = THIRD_PARTY) -> dict[str, x509.Certificate]:
-    return {i: x509.load_der_x509_certificate((KNOWLEDGE / "certs" / f"{i}.der").read_bytes()) for i in ids}
+    return {i: x509.load_der_x509_certificate((knowledge.path("certs", f"{i}.der")).read_bytes()) for i in ids}
 
 
 def signer_cas(img: pe.PeImage, cas: dict[str, x509.Certificate]) -> set[str]:

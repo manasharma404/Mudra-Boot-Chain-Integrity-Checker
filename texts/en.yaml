@@ -460,6 +460,17 @@ DRIFT@MOK:
 DRIFT@UNEXPLAINED:
   draft: true
   plain: 'Something in PCR {pcr} changed ({what}) that bcic has no rule for yet. It is listed so nothing is hidden.'
+KN.PACK:
+  draft: true
+  fix: []
+  plain: The facts bcic compares your computer against (Microsoft's certificates, the dates in the NIST transition) carry the maintainers' signature, and nothing in them has changed.
+  title: bcic's reference facts are authentic
+KN.PACK@invalid:
+  draft: true
+  fix:
+  - Reinstall bcic, or remove the unsigned knowledge folder named in the details. Until then, results about certificates may be wrong.
+  plain: The facts bcic compares your computer against do not carry a valid signature, so they may have been changed. Results that depend on them cannot be trusted.
+  title: bcic's reference facts could not be verified
 COL.READONLY:
   draft: true
   fix: []

@@ -8,7 +8,7 @@ import re
 import struct
 from pathlib import Path
 
-from bcic import __version__, agility, bundle, certs, witness
+from bcic import __version__, agility, bundle, certs, knowledge as kpack, witness
 from bcic.checks import encryption, esp, measured, preflight, rollover, secureboot
 from bcic.findings import Evidence, Finding, Texts, load_texts, make, verdict
 from bcic.model import Model, build
@@ -304,6 +304,19 @@ def prediction_section(m: Model, texts: Texts, name: str, changes: list,
     return section, found
 
 
+def _pack_finding(texts: Texts) -> Finding:
+    """KN.PACK: the facts bcic compares against are the ones its maintainers signed."""
+    pack = kpack.active()
+    where = "shipped with bcic" if pack.path == kpack.SHIPPED else f"from {pack.path}"
+    if pack.valid:
+        return make("KN.PACK", "green", "collection", texts,
+                    f"Knowledge pack {pack.version} ({where}): signature and every file hash verify.",
+                    evidence=[Evidence("pack", f"{pack.version}, Ed25519 key {kpack.PUBLIC_KEY[:16]}...", "knowledge/MANIFEST.sig")])
+    return make("KN.PACK", "red", "collection", texts,
+                f"Knowledge pack ({where}) does not verify: " + "; ".join(pack.problems[:5]) + ".",
+                variant="invalid", evidence=[Evidence("problem", p, "knowledge/") for p in pack.problems[:10]])
+
+
 def analyse(path: str | Path, texts: Texts | None = None,
             knowledge: certs.Knowledge | None = None, history_dir: Path | None = None,
             prediction: tuple | None = None) -> tuple[dict, int]:
@@ -330,6 +343,7 @@ def analyse(path: str | Path, texts: Texts | None = None,
     w2 = next((w for w in witnesses if w.id == "W2"), None)
     found += encryption.check(m, texts, policy_changed=bool(w2 and w2.agree is False))
     found += preflight.check(m, texts)
+    found.append(_pack_finding(texts))
     agility_report, found_a = agility.analyse(m, texts)
     found += found_a
     found = merge_quirks(found)
@@ -351,6 +365,8 @@ def analyse(path: str | Path, texts: Texts | None = None,
     report["agility"] = agility_report
     report["preflight"] = preflight.preflight(
         found, sorted(d for d, toks in encryption.tpm_volumes(m).items() if any(7 in t["pcrs"] for t in toks)))
+    pack = kpack.active()
     report["knowledge"] = {"microsoft-certs.json": knowledge.generated,
-                           "nist-ir8547.json": agility.load_nist()["generated"]}
+                           "nist-ir8547.json": agility.load_nist()["generated"],
+                           "pack": pack.version or "unsigned", "signature": "valid" if pack.valid else "invalid"}
     return report, EXIT[report["verdict"]["severity"]]

@@ -83,5 +83,6 @@ Stable ids. Wording for each lives in `texts/en.yaml` (the owner edits it); the 
 | `COL.MISSING` | info: a source that could not be read, and why (from `errors.txt`) |
 | `COL.NOEFI` | red: not booted in UEFI mode; most checks cannot run |
 | `COL.BUNDLE` | red: the input is not a readable bcic bundle v1 (no or invalid `manifest.json`, wrong format or version, unreadable archive); analysis stops, exit 3. amber: parts were skipped as unsafe (links, devices, paths outside the bundle, over the size caps) |
+| `KN.PACK` | green: the knowledge pack's Ed25519 signature and every file hash verify. red: they do not, so certificate facts may have been changed |
 | `COL.READONLY` | green: the collector saw the firmware-variable store mounted read-only (`system/efivars-mount.txt` starts with `ro`): the operating system, not only bcic's code, kept the capture read-only. info: it saw it writable (collected without the sandbox). No finding when the bundle does not record it (quick-capture bundles) |
 | `COL.CHECKSUM` | amber: files changed, went missing or were added after capture (`SHA256SUMS` disagrees), or `SHA256SUMS` is absent; results built on those files may not reflect the machine |

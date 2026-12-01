@@ -21,7 +21,6 @@ from cryptography import x509
 from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, rsa
 from cryptography.x509.oid import NameOID
 
-DEFAULT_KNOWLEDGE = Path(__file__).resolve().parents[2] / "knowledge" / "microsoft-certs.json"
 
 
 @dataclass(frozen=True)
@@ -31,8 +30,9 @@ class Knowledge:
     generated: str
 
 
-def load_knowledge(path: Path = DEFAULT_KNOWLEDGE) -> Knowledge:
-    facts = json.loads(Path(path).read_text(encoding="utf-8"))
+def load_knowledge(path: Path | None = None) -> Knowledge:
+    from bcic import knowledge
+    facts = json.loads(Path(path or knowledge.path("microsoft-certs.json")).read_text(encoding="utf-8"))
     return Knowledge(
         by_sha256={c["sha256"].lower(): c for c in facts["certificates"]},
         test_markers=tuple(facts.get("test_pk_markers", [])),

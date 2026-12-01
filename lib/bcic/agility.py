@@ -16,12 +16,12 @@ from bcic.findings import Evidence, Finding, Texts, make
 from bcic.model import Model
 
 CAT = "agility"
-DEFAULT_NIST = Path(__file__).resolve().parents[2] / "knowledge" / "nist-ir8547.json"
 PQ_NAMES = re.compile(r"ml[_-]?dsa|slh[_-]?dsa|lms|xmss|ml[_-]?kem|dilithium|sphincs", re.I)
 
 
-def load_nist(path: Path = DEFAULT_NIST) -> dict:
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+def load_nist(path: Path | None = None) -> dict:
+    from bcic import knowledge
+    return json.loads(Path(path or knowledge.path("nist-ir8547.json")).read_text(encoding="utf-8"))
 
 
 def active_banks(m: Model) -> list[str]:
