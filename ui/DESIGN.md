@@ -60,10 +60,25 @@ the live glass key row as designed.
   explain"). The lead sentence is 20 px in a pale blue-white with a soft glow from the key blue;
   key labels are 15 px and brighter, and the faded outer keys keep readable labels; the hero
   buttons are 48 px tall with 16 px text. All in `app.css`.
-- **Launch.** Minimal and Microsoft-like: on a black screen the M lights up with a bloom, a short
-  line of light passes under it, then the screen fades as the keys rise (centre first) and the
-  words follow. About 1.8 s, pure CSS so it always ends. Skipped by a click or key, by
-  `?report-only`, and by the system's "reduce motion" setting.
+- **Launch (revised the same afternoon, from the owner's "card reveal" reference).** A thin
+  four-point spark appears and turns, then flashes solid as the chime plays; it stretches into a
+  line of light while a caret types "Reading how this computer started"; the words fold away, the
+  line narrows and rises into a glass key with a slowly turning iridescent edge (mostly the key
+  blues, with violet, rose and a touch of amber, like the reference) under a violet haze; the M
+  lights inside; the key flies into the centre slot and becomes the real centre key while the dark
+  fades and the other keys and the words rise. About 3 s, pure CSS so it always ends; the script
+  only measures where the centre key is. Skipped by a click or key, by `?report-only`, and by the
+  system's "reduce motion" setting.
+- **The key ring.** The five keys sit on a ring: clicking a key turns the ring the short way round
+  until that key is in the centre, under the light, which stays put. Keys leaving one end fade out
+  and come back at the other. The arrow keys, sideways scrolling and a swipe across the row turn
+  it too; ordinary vertical scrolling still scrolls the page.
+- **Each mode speaks for itself.** The headline, the line under it and the main button change with
+  the mode, and say what that mode shows for this start. Each start is one of seven outcomes
+  (secure, needs attention, not ready for 2026, update waiting for a restart, Secure Boot off,
+  problem, could not read); each mode has a line per outcome in `texts/en.yaml` (`MODE.*`), with
+  this start's numbers filled in. Verdict keeps the verdict's own words. "Expert view" hides while
+  in Expert.
 - **Start-up sound.** A tiny chime as the M lights: three soft sine tones (C6, then G6 with a quiet
   C7) and a short echo, synthesised in `app.js` (no recording), peaking about 22 dB below full
   scale and gone in about 0.6 s. Only the Mudra window plays it (`window.BCIC_APP`); a report

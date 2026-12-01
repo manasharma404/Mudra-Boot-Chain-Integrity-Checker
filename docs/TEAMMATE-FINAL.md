@@ -96,9 +96,9 @@ bin/bcic app ~/bcic-final.json
 
 Turn the sound on first. Check, and note anything that looks or sounds wrong:
 
-- On opening: the M lights up on black, a short line of light passes under it, the keys rise from the centre outwards, and a very short, quiet chime plays. A click skips it.
+- On opening (about 3 seconds): a small spark flashes with a very short, quiet chime, a line of light appears and "Reading how this computer started" types above it, the line rises into a glowing key with the M, and that key flies into the middle of the key row as the other keys rise. A click skips it.
 - The sentence under the headline is large and readable; the buttons are big.
-- All five keys work: History, Plain, Verdict, Expert, What-if.
+- Click each key: the row turns like a wheel until that key is in the middle, and the headline, the sentence and the white button change to say what that mode shows for your computer. Also try the left and right arrow keys, and a sideways swipe on the touchpad over the keys.
 - Expert: a long "Event log" table at the bottom, one row per measurement in PCRs 0 to 7.
 - What-if: "Before you install an update" checklist.
 - At the bottom of any view: "Copy summary for a forum post", "Save report as HTML", "Open the evidence folder". Try all three.

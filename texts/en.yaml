@@ -604,7 +604,7 @@ MODE.history@empty:
 MODE.history@updated:
   draft: true
   title: What changed since the last start
-  plain: '{changes} since the previous recorded start. bcic names each one: firmware, boot menu, boot loader or kernel.'
+  plain: 'Since the previous recorded start: {changes}. The update waiting on disk shows up here after the next restart.'
   cta: See what changed
 MODE.history@problem:
   draft: true

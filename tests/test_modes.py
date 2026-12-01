@@ -41,6 +41,8 @@ def test_every_outcome_and_mode_has_wording() -> None:
         for mode, w in got.items():
             assert w["title"] and w["lead"] and w["cta"], (out, mode)
             assert "{" not in w["title"] + w["lead"] + w["cta"], (out, mode, w)    # every blank filled
+            for text in (w["title"], w["lead"], w["cta"]):                       # sentences start right
+                assert text[0].isupper() or text[0].isdigit(), (out, mode, text)
 
 
 def test_a_real_report_carries_its_modes(tmp_path: Path) -> None:

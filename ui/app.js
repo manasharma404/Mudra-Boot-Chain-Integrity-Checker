@@ -335,44 +335,150 @@
     var eyebrow = document.getElementById("eyebrow");
     var names = { history: "History", plain: "Plain view", verdict: "This boot" + (cap ? " · " + when(cap) : ""), expert: "Expert view", whatif: "What-if" };
 
-    // The theme's key-row script (ui/hero.html), extended to switch the view below.
+    // ---------- The key ring ----------
+    // Five keys on a circle. The chosen key turns to the centre, under the light, and the ring always
+    // takes the short way round: a key leaving one end fades out and comes back at the other.
+    // Position comes from one number, the phase (which key sits at the centre); a spin animates the
+    // phase with the Web Animations API, sampled so every key follows the ring exactly.
     var row = document.getElementById("row"), keys = [].slice.call(row.querySelectorAll(".gl-key")), bloom = row.querySelector(".gl-rowbloom");
-    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches, current = 2;
-    function light(n) {
+    var slots = keys.map(function (k) { return k.parentNode; }), N = keys.length, MID = Math.floor(N / 2);
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var phase = MID, current = MID, spinning = null, anims = [], pitch = 0;
+    var headline = document.getElementById("headline"), lead = document.getElementById("lead");
+    var primary = document.getElementById("go-verdict"), secondary = document.getElementById("go-expert");
+    var modeText = (r && r.modes) || {};
+
+    function wrap(o) { return ((o + N / 2) % N + N) % N - N / 2; }            // into [-N/2, N/2)
+    function ease(u) { return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; }
+    function measure() { pitch = slots[1].offsetLeft - slots[0].offsetLeft; }  // offsets ignore transforms
+    function look(i, p) {                                                       // one key's place at phase p
+      var o = wrap(i - p), a = Math.abs(o);
+      return { o: o, translate: ((MID + o - i) * pitch).toFixed(2) + "px 0px",
+               scale: String(1 - 0.05 * Math.min(a, 2)),
+               opacity: String(Math.max(0, Math.min(1, (N / 2 - a) / 0.5))) };   // gone at the seam
+    }
+    function setInline(p) {
+      slots.forEach(function (s, i) { var l = look(i, p); s.style.translate = l.translate; s.style.scale = l.scale; s.style.opacity = l.opacity; });
+    }
+    function nowPhase() {
+      if (!spinning) return phase;
+      var u = Math.min(1, Math.max(0, (anims[0] && anims[0].currentTime || 0) / spinning.dur));
+      return spinning.from + (spinning.to - spinning.from) * ease(u);
+    }
+    function states(n) {
       keys.forEach(function (k, i) {
-        var d = Math.abs(i - n);
+        var o = Math.round(wrap(i - n)), d = Math.abs(o);
         k.dataset.state = d === 0 ? "lit" : d === 1 ? "near" : "far";
-        if (d === 0) delete k.dataset.light; else k.dataset.light = i < n ? "right" : "left";
+        if (d === 0) delete k.dataset.light; else k.dataset.light = o < 0 ? "right" : "left";
         k.setAttribute("aria-pressed", d === 0 ? "true" : "false");
         k.tabIndex = d === 0 ? 0 : -1;
       });
-      var rr = row.getBoundingClientRect(), b = keys[n].getBoundingClientRect();
-      bloom.style.left = (b.left + b.width / 2 - rr.left) + "px";
-      eyebrow.textContent = names[MODES[n]];
-      current = n;
-      if (r) show(r, MODES[n]);
     }
+    function words(n, animate) {                       // the hero speaks for the mode at the centre
+      var mode = MODES[n], t = modeText[mode] || (r ? { title: r.verdict.title, lead: r.verdict.plain, cta: "Show what to do" } : null);
+      eyebrow.textContent = names[mode];
+      if (t) {
+        headline.textContent = t.title; lead.textContent = t.lead; primary.textContent = t.cta || "Show what to do";
+        if (animate && !reduce) [eyebrow, headline, lead].forEach(function (el, j) {
+          el.animate([{ opacity: 0, translate: "0 8px", filter: "blur(4px)" }, { opacity: 1, translate: "0 0", filter: "blur(0)" }],
+                     { duration: 420, delay: j * 50, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
+        });
+      }
+      secondary.hidden = mode === "expert";
+    }
+    function spin(n, animate) {                        // bring key n to the centre
+      var from = nowPhase(), d = wrap(n - from), to = from + d;
+      current = ((n % N) + N) % N;
+      states(current);
+      words(current, animate !== false);
+      if (r) show(r, MODES[current]);
+      anims.forEach(function (a) { a.cancel(); });
+      anims = [];
+      if (animate === false || reduce || Math.abs(d) < 1e-6) { phase = to; spinning = null; setInline(to); return; }
+      setInline(from);
+      var dur = 300 + 150 * Math.abs(d), S = 30;
+      spinning = { from: from, to: to, dur: dur };
+      anims = slots.map(function (s, i) {
+        var frames = [], prev = null;
+        for (var k = 0; k <= S; k++) {
+          var u = k / S, l = look(i, from + d * ease(u));
+          if (prev && Math.abs(l.o - prev.o) > N / 2) {   // crossing the seam: out at one end, in at the other
+            var edge = prev.o > 0 ? N / 2 : -N / 2, x0 = (MID + edge - i) * pitch, x1 = (MID - edge - i) * pitch, s0 = String(1 - 0.05 * 2);
+            frames.push({ offset: u - 0.5 / S, translate: x0 + "px 0px", scale: s0, opacity: "0" });
+            frames.push({ offset: u - 0.5 / S + 1e-4, translate: x1 + "px 0px", scale: s0, opacity: "0" });
+          }
+          frames.push({ offset: u, translate: l.translate, scale: l.scale, opacity: l.opacity });
+          prev = l;
+        }
+        return s.animate(frames, { duration: dur, fill: "forwards" });
+      });
+      var mine = anims;
+      anims[0].onfinish = function () {
+        if (anims !== mine) return;                    // a newer spin took over
+        phase = to; spinning = null; setInline(to);
+        anims.forEach(function (a) { a.cancel(); }); anims = [];
+      };
+    }
+    function step(delta) { spin(current + delta); }
+
+    measure();
+    bloom.style.left = (slots[MID].offsetLeft + slots[MID].offsetWidth / 2) + "px";   // the light stays put
     keys.forEach(function (k, i) {
-      k.addEventListener("click", function () { light(i); });
+      k.addEventListener("click", function (e) { if (dragged) { e.preventDefault(); return; } spin(i); });
       if (!reduce) {
         k.addEventListener("pointermove", function (e) { var b = k.getBoundingClientRect(); var x = (e.clientX - b.left) / b.width - .5, y = (e.clientY - b.top) / b.height - .5; k.style.setProperty("--ry", (x * 16) + "deg"); k.style.setProperty("--rx", (-y * 16) + "deg"); });
         k.addEventListener("pointerleave", function () { k.style.setProperty("--ry", "0deg"); k.style.setProperty("--rx", "0deg"); });
       }
     });
     row.addEventListener("keydown", function (e) {
-      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { var n = Math.max(0, Math.min(keys.length - 1, current + (e.key === "ArrowRight" ? 1 : -1))); light(n); keys[n].focus(); e.preventDefault(); }
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { step(e.key === "ArrowRight" ? 1 : -1); keys[current].focus(); e.preventDefault(); }
     });
-    function go(n) { light(n); document.getElementById("report").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); }
-    document.getElementById("go-verdict").addEventListener("click", function () { go(2); });
-    document.getElementById("go-expert").addEventListener("click", function () { go(3); });
+    // Sideways scrolling turns the ring (trackpad swipe, shift + wheel); vertical scrolling still scrolls the page.
+    var acc = 0, lastTurn = 0;
+    row.addEventListener("wheel", function (e) {
+      var dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : (e.shiftKey ? e.deltaY : 0);
+      if (!dx) return;
+      e.preventDefault();
+      acc += dx;
+      if (Math.abs(acc) > 60 && Date.now() - lastTurn > 180) { step(acc > 0 ? 1 : -1); acc = 0; lastTurn = Date.now(); }
+    }, { passive: false });
+    // A swipe or drag across the row turns it too.
+    var downX = null, dragged = false;
+    row.addEventListener("pointerdown", function (e) { downX = e.clientX; dragged = false; });
+    row.addEventListener("pointerup", function (e) {
+      if (downX !== null && Math.abs(e.clientX - downX) > 40) { dragged = true; step(e.clientX < downX ? 1 : -1); setTimeout(function () { dragged = false; }, 0); }
+      downX = null;
+    });
+    function go(n) { spin(n); document.getElementById("report").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); }
+    primary.addEventListener("click", function () { go(current); });     // open this mode's report
+    secondary.addEventListener("click", function () { go(MODES.indexOf("expert")); });
     var linked = MODES.indexOf((location.hash || "").slice(1));   // #plain, #expert ... open that view
-    light(linked >= 0 ? linked : 2);
+    spin(linked >= 0 ? linked : MID, false);
     if (linked >= 0 && !document.getElementById("top").hidden) document.getElementById("report").scrollIntoView();
     window.addEventListener("hashchange", function () {
       var n = MODES.indexOf(location.hash.slice(1));
       if (n >= 0) go(n);
     });
-    window.addEventListener("resize", function () { light(current); });
+    window.addEventListener("resize", function () {
+      measure();
+      bloom.style.left = (slots[MID].offsetLeft + slots[MID].offsetWidth / 2) + "px";
+      if (!spinning) setInline(phase);
+    });
+    aimLaunch(keys[current]);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { aimLaunch(keys[current]); });
+  }
+
+  // Where the launch card lands: on the centre key, measured from layout (offsets ignore the rise
+  // animation's transform). The card sits 14 px below the middle of the window, on the line of light.
+  function aimLaunch(key) {
+    var card = document.querySelector(".launch-card");
+    if (!card || !key) return;
+    var x = 0, y = 0, el = key;
+    while (el) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+    var size = key.offsetWidth, cx = window.innerWidth / 2, cy = window.innerHeight / 2 + 14 + window.scrollY;
+    card.style.setProperty("--land-x", (x + size / 2 - cx).toFixed(1) + "px");
+    card.style.setProperty("--land-y", (y + size / 2 - cy).toFixed(1) + "px");
+    card.style.setProperty("--land-s", (size / card.offsetWidth).toFixed(4));
   }
 
   // ---------- Launch: a click or key skips it; in the Mudra window, a tiny start-up chime ----------
@@ -410,7 +516,7 @@
   }
   var launchEl = document.getElementById("launch");
   if (launchEl && !document.documentElement.classList.contains("no-launch")) {
-    launchEl.addEventListener("animationend", function (e) { if (e.animationName === "launch-out") launchEl.remove(); });
+    launchEl.addEventListener("animationend", function (e) { if (e.animationName === "launch-gone") launchEl.remove(); });
     var skip = function () {
       if (document.contains(launchEl)) { document.documentElement.classList.add("launched"); launchEl.remove(); }
       window.removeEventListener("pointerdown", skip); window.removeEventListener("keydown", skip);

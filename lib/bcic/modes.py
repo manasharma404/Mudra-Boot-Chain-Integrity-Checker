@@ -58,7 +58,7 @@ def facts(report: dict) -> dict:
     return {
         "checks": len(found),
         "things": _n(len(attention), "thing"),
-        "first": attention[0]["title"] if attention else "nothing needs attention",
+        "first": attention[0]["title"] if attention else "Nothing needs attention",
         "agree": f"{sum(1 for w in wit if w.get('agree') is True)} of {len(wit)}",
         "pcrs": f"{sum(1 for p in rows if p.get('status') == 'match')} of {len(rows)}",
         "events": len(report.get("events") or []),

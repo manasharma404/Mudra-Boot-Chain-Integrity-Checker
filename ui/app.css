@@ -16,40 +16,106 @@
 .gl-keyslot:has([data-state="far"]) .gl-keylabel { opacity: .8; }      /* the key fades; its name stays readable */
 .gl-hero-eyebrow { font-size: 15px; font-weight: 500; color: var(--glow-200); }
 
-/* ---------- Launch: the M lights up, a line of light passes under it, the keys rise ----------
-   Pure CSS, so it ends even if a script fails. About 1.8 s; skipped by ?report-only (class
-   no-launch), by a click, and by "reduce motion". */
-.launch { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; align-content: center;
-  gap: 28px; background: #000; animation: launch-out .5s ease .95s forwards; }
-.launch-bloom { position: absolute; left: 50%; top: 50%; width: 520px; height: 520px; translate: -50% -50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow-400) 38%, transparent), transparent);
-  opacity: 0; animation: launch-bloom .9s ease-out .1s forwards; pointer-events: none; }
-.launch-mark { position: relative; width: 112px; fill: var(--halo);
-  filter: drop-shadow(0 0 3px var(--white-hot)) drop-shadow(0 0 16px var(--glow-200));
-  opacity: 0; animation: launch-mark .55s cubic-bezier(.2, .8, .2, 1) forwards; }
-.launch-line { position: relative; width: 72px; height: 2px; border-radius: 1px; overflow: hidden;
-  background: color-mix(in srgb, var(--glow-200) 14%, transparent); }
-.launch-line::after { content: ""; position: absolute; inset: 0; width: 40%;
-  background: linear-gradient(90deg, transparent, var(--halo), transparent);
-  transform: translateX(-100%); animation: launch-sweep .7s ease-in-out .3s forwards; }
-@keyframes launch-mark { from { opacity: 0; transform: scale(.92); filter: blur(6px); } to { opacity: 1; transform: none; } }
-@keyframes launch-bloom { 60% { opacity: 1; } to { opacity: .7; } }
-@keyframes launch-sweep { to { transform: translateX(250%); } }
-@keyframes launch-out { to { opacity: 0; visibility: hidden; } }
+/* ---------- Launch (about 3 s; a click skips it) ----------
+   0.0 s  a thin four-point spark appears and turns; at 0.33 s it flashes solid as the chime plays
+   0.4 s  it stretches into a line of light; a caret types "Reading how this computer started"
+   1.2 s  the words fold away, the line narrows to the width of a key
+   1.4 s  the line rises into a glass key with a turning iridescent edge; the M lights inside
+   1.95 s the key flies into the centre slot of the key row and becomes the real centre key, while
+          the dark fades and the other keys and the words rise around it
+   Pure CSS, so it ends even if a script fails; the script only measures where the centre key is
+   (--land-x, --land-y, --land-s). Skipped by ?report-only (class no-launch) and by "reduce motion". */
+.launch { position: fixed; inset: 0; z-index: 100; pointer-events: none; animation: launch-gone 0s linear 2.5s forwards; }
+.launch-bg { position: absolute; inset: 0; background: #000; animation: launch-fade .45s ease 1.9s forwards; }
+.launch-haze { position: absolute; left: 0; right: 0; top: 0; height: 46%; opacity: 0;
+  background: radial-gradient(70% 90% at 50% 0%, color-mix(in srgb, #6b5cff 26%, transparent), transparent 70%),
+              radial-gradient(60% 80% at 30% 0%, color-mix(in srgb, var(--glow-400) 30%, transparent), transparent 70%);
+  animation: launch-in .6s ease 1.35s forwards, launch-fade .45s ease 1.9s forwards; }
+.launch-stage { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.launch-stage > * { position: absolute; left: 0; top: 0; translate: -50% -50%; }
+
+.launch-spark { width: 30px; height: 30px; fill: var(--white-hot); fill-opacity: 0; stroke: var(--halo); stroke-width: 1.1;
+  opacity: 0; filter: drop-shadow(0 0 0 transparent); animation: launch-spark .52s cubic-bezier(.3, .7, .2, 1) forwards; }
+@keyframes launch-spark {
+  0%   { opacity: 0; transform: scale(.5) rotate(0deg); }
+  30%  { opacity: 1; transform: scale(1) rotate(40deg); fill-opacity: 0; }
+  62%  { opacity: 1; transform: scale(1.45) rotate(90deg); fill-opacity: 1;
+         filter: drop-shadow(0 0 6px var(--white-hot)) drop-shadow(0 0 22px var(--glow-200)); }
+  100% { opacity: 0; transform: scale(0) rotate(135deg); fill-opacity: 1; }
+}
+
+.launch-line { width: 300px; height: 2px; border-radius: 1px; top: 14px;
+  background: linear-gradient(90deg, transparent, var(--glow-700) 15%, var(--glow-400) 50%, var(--glow-700) 85%, transparent);
+  transform: scaleX(0); opacity: 1;
+  animation: launch-line-in .28s cubic-bezier(.3, .7, .2, 1) .38s forwards,
+             launch-line-lit .45s ease .7s forwards,
+             launch-line-narrow .2s ease-in 1.2s forwards,
+             launch-fade .12s linear 1.42s forwards; }
+.launch-line::after { content: ""; position: absolute; left: 10%; right: 10%; top: 1px; height: 46px; opacity: 0;
+  background: radial-gradient(50% 60% at 50% 0%, color-mix(in srgb, var(--glow-400) 55%, transparent),
+              color-mix(in srgb, #6b5cff 22%, transparent) 45%, transparent 75%);
+  filter: blur(6px); animation: launch-in .45s ease .7s forwards; }
+@keyframes launch-line-in { to { transform: scaleX(1); } }
+@keyframes launch-line-lit { to { background: linear-gradient(90deg, transparent, #6b5cff 12%, var(--glow-200) 45%,
+  var(--white-hot) 55%, #ff8fb3 86%, transparent); box-shadow: 0 0 10px color-mix(in srgb, var(--glow-200) 70%, transparent); } }
+@keyframes launch-line-narrow { to { transform: scaleX(.5); } }
+
+.launch-type { margin: 0; top: -6px; white-space: pre; font: 400 15px/20px var(--font-sans); letter-spacing: .01em;
+  color: color-mix(in srgb, var(--halo) 88%, transparent); animation: launch-type-out .2s ease 1.2s forwards; }
+.launch-type span { display: inline-block; vertical-align: bottom; max-width: 0; overflow: hidden;
+  animation: launch-char 1ms steps(1, end) calc(.5s + var(--i) * 18ms) forwards; }
+.launch-type .caret { max-width: none; width: 1.5px; height: 18px; margin-left: 1px; background: var(--halo);
+  opacity: 0; animation: launch-caret .9s steps(1, end) .44s forwards; }
+@keyframes launch-char { to { max-width: 2em; } }
+@keyframes launch-caret { 0%, 30%, 60%, 85% { opacity: 1; } 15%, 45%, 75%, 100% { opacity: 0; } }
+@keyframes launch-type-out { to { opacity: 0; transform: translateY(-6px); filter: blur(3px); } }
+
+/* The key card: an oversized conic gradient turns behind a dark glass face, so only its edge shows. */
+.launch-card { --card: 150px; top: 14px; width: var(--card); height: var(--card); border-radius: calc(var(--card) * .25); overflow: hidden;
+  transform: scaleY(.013) scaleX(.98); opacity: 0;
+  animation: launch-card-in .38s cubic-bezier(.2, .9, .2, 1) 1.4s forwards,
+             launch-land .45s cubic-bezier(.6, 0, .2, 1) 1.95s forwards,
+             launch-fade .12s linear 2.36s forwards; }
+.launch-halo { --card: 150px; top: 14px; width: calc(var(--card) * 1.5); height: calc(var(--card) * 1.5); border-radius: 50%; opacity: 0;
+  background: conic-gradient(from 0deg, var(--glow-200), #6b5cff, #c9a7ff, #ff8fb3, var(--glow-400), var(--glow-200));
+  filter: blur(26px); animation: launch-in .35s ease 1.5s forwards, launch-turn 2.4s linear 1.4s infinite,
+  launch-fade .3s ease 1.95s forwards; }
+.launch-rim { position: absolute; inset: -40%;
+  background: conic-gradient(from 0deg, var(--glow-200), var(--glow-400) 18%, #6b5cff 38%, #c9a7ff 52%, #ff8fb3 62%,
+              #ffcf8a 68%, var(--glow-200) 78%, var(--halo) 90%, var(--glow-200));
+  animation: launch-turn 2.4s linear 1.4s infinite; }
+.launch-face { position: absolute; inset: 2px; border-radius: calc(var(--card) * .25 - 2px);
+  background: radial-gradient(120% 90% at 50% 0%, var(--void-lift) 0%, var(--void-raised) 55%, var(--void) 100%); }
+.launch-face::after { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: 0;   /* becomes the lit key */
+  background: radial-gradient(circle at 50% 46%, var(--white-hot) 0%, var(--halo) 11%, var(--glow-200) 24%,
+              var(--glow-400) 40%, var(--signal) 62%, var(--glow-700) 100%);
+  animation: launch-in .4s ease 1.95s forwards; }
+.launch-mark { position: absolute; left: 28%; top: 28%; width: 44%; height: 44%; fill: var(--white-hot); opacity: 0;
+  filter: drop-shadow(0 0 3px var(--white-hot)) drop-shadow(0 0 14px var(--glow-200));
+  animation: launch-mark .4s cubic-bezier(.2, .8, .2, 1) 1.58s forwards; }
+@keyframes launch-card-in { 0% { opacity: 1; transform: scaleY(.013) scaleX(.98); } 100% { opacity: 1; transform: none; } }
+@keyframes launch-land { from { opacity: 1; transform: none; }
+  to { opacity: 1; transform: translate(var(--land-x, 0px), var(--land-y, 0px)) scale(var(--land-s, 1)); } }
+@keyframes launch-mark { from { opacity: 0; transform: scale(.9); filter: blur(5px); } to { opacity: 1; transform: none; } }
+@keyframes launch-turn { to { transform: rotate(1turn); } }
+@keyframes launch-in { to { opacity: 1; } }
+@keyframes launch-fade { to { opacity: 0; } }
+@keyframes launch-gone { to { visibility: hidden; } }
 @keyframes launch-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes launch-appear { from { opacity: 0; } to { opacity: 1; } }
 
 /* One rule animates; each element only sets its start time (--rise), so no rule can override another.
-   The centre key rises first, then its neighbours, then the words under them. */
+   The centre key appears where the flying card lands; its neighbours rise, then the words. */
 html:not(.no-launch):not(.launched) .gl-keyslot,
 html:not(.no-launch):not(.launched) .gl-hero > :not(.gl-keyrow) {
-  animation: launch-rise .65s cubic-bezier(.2, .8, .2, 1) var(--rise, .9s) both; }
-.gl-keyslot:nth-child(4) { --rise: .90s; }
-.gl-keyslot:nth-child(3), .gl-keyslot:nth-child(5) { --rise: .97s; }
-.gl-keyslot:nth-child(2), .gl-keyslot:nth-child(6) { --rise: 1.04s; }
-.gl-hero-eyebrow { --rise: 1.08s; }
-.gl-hero h1 { --rise: 1.14s; }
-.gl-hero p.lead { --rise: 1.20s; }
-.gl-hero-actions { --rise: 1.26s; }
+  animation: launch-rise .65s cubic-bezier(.2, .8, .2, 1) var(--rise, 2.2s) both; }
+html:not(.no-launch):not(.launched) .gl-keyslot:nth-child(4) { animation: launch-appear .12s linear 2.33s both; }
+.gl-keyslot:nth-child(3), .gl-keyslot:nth-child(5) { --rise: 2.05s; }
+.gl-keyslot:nth-child(2), .gl-keyslot:nth-child(6) { --rise: 2.13s; }
+.gl-hero-eyebrow { --rise: 2.25s; }
+.gl-hero h1 { --rise: 2.31s; }
+.gl-hero p.lead { --rise: 2.37s; }
+.gl-hero-actions { --rise: 2.43s; }
 html.no-launch .launch, html.launched .launch { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .launch { display: none; }
