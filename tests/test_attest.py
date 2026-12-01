@@ -167,3 +167,11 @@ def test_verify_makes_a_report_with_witness_w9(quoted, tmp_path) -> None:
     report = json.loads(out.read_text())
     assert code == cli.EXIT_RED and by_id(report)["AT.REPLAY"]["severity"] == "red"
     assert next(w for w in report["witnesses"] if w["id"] == "W9")["agree"] is False
+
+
+@needs_swtpm
+def test_a_bundle_without_an_event_log_proves_nothing(quoted) -> None:
+    qdir, nonce = quoted
+    res = attest.verify(qdir, nonce, None)
+    assert res.signed and res.fresh and res.replay_ok is False and not res.ok
+    assert "no event log" in res.notes[-1]

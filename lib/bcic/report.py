@@ -324,7 +324,8 @@ def attestation_section(m: Model, texts: Texts, qdir: Path, nonce: bytes) -> tup
     if res.replay_ok is not None:
         found.append(make("AT.REPLAY", "green" if res.replay_ok else "red", "attestation", texts,
                           f"PCRs 0-7 ({res.bank}) replayed from this bundle's event log hash to "
-                          f"{res.replayed_digest or 'nothing'}; the TPM signed {res.quoted_digest or 'nothing'}.",
+                          f"{res.replayed_digest or 'nothing'}; the TPM signed {res.quoted_digest or 'nothing'}."
+                          + ("" if res.replayed_digest else f" {res.notes[-1].capitalize()}."),
                           variant=None if res.replay_ok else "bad",
                           evidence=[Evidence("replayed", res.replayed_digest or "-", "eventlog"),
                                     Evidence("quoted", res.quoted_digest or "-", "quote.msg")]))

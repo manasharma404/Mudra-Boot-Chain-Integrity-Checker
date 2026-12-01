@@ -53,6 +53,9 @@ The file is neither an `EFI_SIGNATURE_LIST` nor a signed update wrapping one (`E
 **`bcic attest verify` says the nonce does not match.**
 The quote was made for a different challenge (an old one, or another machine's). Run `bcic attest challenge` again and use the new file for `quote`.
 
+**It says the bundle has no event log, so nothing ties the quote to the report.**
+The capture could not read `/sys/kernel/security/tpm0/binary_bios_measurements` (not root, no TPM, a container). The signature may be fine, but it proves nothing about this report. Run `sudo bcic attest quote` again on the machine itself.
+
 **It says the event log does not replay to the quoted PCRs.**
 The log sent with the quote is not the log of the start that was quoted, or it was changed. This is the case attestation exists to catch.
 

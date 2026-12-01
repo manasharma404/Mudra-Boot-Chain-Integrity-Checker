@@ -221,6 +221,9 @@ def verify(qdir: Path, nonce: bytes, replay=None) -> Result:
     elif replay is not None:
         res.replay_ok = False
         res.notes.append(f"the event log has no {res.bank} bank to compare with")
+    else:
+        res.replay_ok = False
+        res.notes.append("the bundle has no event log, so nothing ties this quote to the report")
     res.cross_check = checkquote(qdir, nonce)
     return res
 
