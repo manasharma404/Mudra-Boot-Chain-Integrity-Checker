@@ -7,7 +7,7 @@ pkgrel=1
 pkgdesc="Boot Chain Integrity Checker: checks how this Linux machine booted, read-only"
 arch=('any')
 url="https://github.com/manasharma404/bcic"
-license=('LicenseRef-PENDING')
+license=('LicenseRef-AllRightsReserved')
 # The collector also uses bash, coreutils, findutils, gawk, grep, sed, util-linux and systemd: all in base.
 depends=('python' 'python-cryptography' 'python-yaml')
 optdepends=('python-pywebview: the Mudra desktop window (bcic app)'
@@ -20,13 +20,5 @@ optdepends=('python-pywebview: the Mudra desktop window (bcic app)'
 _root=$(realpath "$startdir/../..")
 
 package() {
-  install -d "$pkgdir/usr/lib/bcic" "$pkgdir/usr/bin"
-  cp -r --no-preserve=ownership "$_root"/{lib,ui,texts,knowledge,schema} "$pkgdir/usr/lib/bcic/"
-  find "$pkgdir/usr/lib/bcic" -name __pycache__ -type d -prune -exec rm -rf {} +
-  install -Dm755 "$_root/bin/bcic" "$pkgdir/usr/lib/bcic/bin/bcic"
-  ln -s /usr/lib/bcic/bin/bcic "$pkgdir/usr/bin/bcic"
-  install -Dm644 "$_root/packaging/systemd/bcic-collect.service" "$pkgdir/usr/lib/systemd/system/bcic-collect.service"
-  install -Dm644 "$_root/packaging/autostart/bcic-notify.desktop" "$pkgdir/etc/xdg/autostart/bcic-notify.desktop"
-  install -Dm644 -t "$pkgdir/usr/share/doc/bcic" "$_root/README.md" \
-    "$_root"/docs/{SAFETY,ARCHITECTURE,FINDINGS,SPEC,TESTING}.md
+  bash "$_root/packaging/install.sh" "$pkgdir"      # the same layout as the .deb and .rpm
 }

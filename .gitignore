@@ -10,3 +10,8 @@ vm/run-*/
 vm/share/
 vm/work/
 demo/
+packaging/deb/*.deb
+packaging/rpm/*.rpm
+packaging/arch/*.pkg.tar.zst
+packaging/arch/pkg/
+packaging/arch/src/

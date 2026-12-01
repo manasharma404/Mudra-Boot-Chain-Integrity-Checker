@@ -57,13 +57,15 @@ More in [docs/SAFETY.md](docs/SAFETY.md).
 
 ## Install
 
-On Arch Linux, from this repository:
+From this repository, on Arch Linux:
 
 ```
 cd packaging/arch && makepkg -si
 ```
 
-This installs `bcic` to `/usr/bin`, the boot service and the login notification. Optional packages add features: `python-pywebview` (the Mudra window), `libnotify` (notifications), `tpm2-tools`, `mokutil`, `cryptsetup` and `fwupd` (more evidence in each capture).
+On Debian or Ubuntu: `bash packaging/deb/build.sh`, then `sudo apt install ./packaging/deb/bcic_1.0.0_all.deb`. On Fedora: `bash packaging/rpm/build.sh`, then `sudo dnf install ./packaging/rpm/bcic-1.0.0-1.*.noarch.rpm`. All three install the same files (`packaging/install.sh`) and were each installed, used and removed in a clean container.
+
+This installs `bcic` to `/usr/bin`, the boot service, the login notification and the manual (`man bcic`); `docs/TROUBLESHOOTING.md` covers what can go wrong. Optional packages add features: `python-pywebview` (the Mudra window), `libnotify` (notifications), `tpm2-tools`, `mokutil`, `cryptsetup` and `fwupd` (more evidence in each capture).
 
 To run from a checkout instead, install `python python-cryptography python-yaml` and use `bin/bcic`.
 

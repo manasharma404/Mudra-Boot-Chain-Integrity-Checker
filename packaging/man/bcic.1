@@ -1,0 +1,166 @@
+.TH BCIC 1 "December 2026" "bcic 1.0.0" "User Commands"
+.SH NAME
+bcic \- Boot Chain Integrity Checker: check how this Linux machine booted (read-only)
+.SH SYNOPSIS
+.B bcic check
+.RB [ \-\-plain | \-\-expert | \-\-json ]
+.br
+.B bcic capture \-o
+.I DIR
+.RB [ \-\-redact ]
+.br
+.B bcic analyse
+.I BUNDLE
+.RB [ \-\-plain | \-\-expert | \-\-json | \-\-markdown ]
+.RB [ \-o
+.IR FILE ]
+.RB [ \-\-history
+.IR DIR ]
+.br
+.B bcic preflight
+.I BUNDLE
+.RB [ \-\-json ]
+.br
+.B bcic report
+.I BUNDLE
+.B \-o
+.I FILE.html
+.br
+.B bcic app
+.RI [ REPORT.json ]
+.br
+.B bcic notify
+.br
+.B bcic history
+.BR list | verify | diff " A B" | add " BUNDLE"
+.RB [ \-\-dir
+.IR DIR ]
+.br
+.B bcic predict
+.I BUNDLE
+.RB ( \-\-scenario
+.I NAME
+|
+.B \-\-update
+.I FILE
+.RB [ \-\-var " db|dbx|KEK" ])
+.br
+.B bcic attest
+.BR challenge | quote | verify
+.br
+.B bcic fleet
+.I REPORT.json...
+.RB [ \-\-tsv ]
+.br
+.B bcic knowledge verify
+.RI [ DIR ]
+.SH DESCRIPTION
+.B bcic
+checks how a Linux computer started and whether that start can be trusted, and explains the answer
+twice: in plain words, and in full detail. Every fact is asked of at least two independent sources
+(the firmware variables now, the TPM-anchored event log of what the firmware measured at start-up,
+the kernel's log, the files on disk); agreement is evidence, disagreement is a finding.
+.PP
+bcic only reads. It never changes firmware settings, the TPM or disk encryption. Only
+.B capture
+and
+.B check
+need root; they run the collector inside a systemd sandbox that mounts the firmware variables
+read-only. Every other command works on a bundle, unprivileged and offline.
+.SH COMMANDS
+.TP
+.B check
+Capture to a temporary bundle, analyse it, print the result, delete the bundle. Needs root.
+.TP
+.BI "capture \-o " DIR
+Copy the boot evidence (event log, PCRs, Secure Boot variables, boot programs, disk-encryption
+token lines) into a new bundle folder.
+.B \-\-redact
+also drops boot entries, the boot ID, the kernel command line and disk UUIDs. Serial numbers, system
+UUIDs, TPM endorsement certificates, MAC addresses and hostnames are never copied.
+.TP
+.BI analyse " BUNDLE"
+Analyse a bundle (a folder or a .tar.gz). Views:
+.B \-\-plain
+(default),
+.BR \-\-expert ,
+.B \-\-json
+(follows the report schema), and
+.B \-\-markdown
+(a redacted summary to paste into a forum post or bug report).
+.BI \-\-history " DIR"
+compares with the previous recorded start.
+.TP
+.BI preflight " BUNDLE"
+A checklist before a Secure Boot or firmware update: room in the variable store, disks that unlock
+with the TPM, Windows with BitLocker on the same machine, and the keys to have ready.
+.TP
+.BI report " BUNDLE " "\-o " FILE.html
+One self-contained HTML page with the interface and the report inlined.
+.TP
+.B app
+The Mudra desktop window (needs pywebview) on the latest boot's report, or the one given.
+.TP
+.B notify
+A desktop notification with the latest verdict; "Open report" starts the app.
+.TP
+.B history
+The tamper-evident record of every start: each record holds the hash of the one before.
+.B verify
+recomputes the chain;
+.B diff
+explains what changed between two starts.
+.TP
+.B predict
+What a Secure Boot update would do before it is installed: the new PCR 7, whether every boot
+program would still be accepted (modelled on EDK2 firmware), and which disks would ask for a
+recovery key. Scenarios:
+.BR add\-2023 ,
+.BR revoke\-uefi\-2011 ,
+.BR revoke\-windows\-pca\-2011 .
+.TP
+.B attest
+Prove this machine's start to a second machine with a TPM quote.
+.B challenge
+(on the checking machine) writes a random nonce;
+.B quote
+(on the checked machine, root) signs PCRs 0 to 7 and the nonce with a temporary TPM key;
+.B verify
+(on the checking machine) checks the signature, the nonce and that the event log replays to the
+quoted PCRs. Temporary keys only; nothing is stored in the TPM.
+.TP
+.B fleet
+One row per machine report.
+.TP
+.B knowledge verify
+Check the signature on the knowledge pack (known certificates and dates).
+.SH EXIT STATUS
+0 green, 1 amber (works today, needs attention), 2 red (something is wrong now), 3 could not
+analyse, 64 bad command line, 69 a program bcic needs is missing, 77 needs root.
+.SH FILES
+.TP
+.I /var/lib/bcic/
+Bundles, reports and history written by
+.BR bcic\-collect.service .
+.TP
+.I ~/.local/share/bcic/history/
+History when run by hand.
+.TP
+.I /usr/lib/bcic/knowledge/
+The signed knowledge pack.
+.SH LIMITS
+bcic runs on the machine it checks: malware with kernel access can feed it false data (use
+.B attest
+from a second machine). It sees only what firmware exposes through Linux. A log that matches the
+TPM proves the log is genuine, not that what it records is good. Firmware from different makers
+behaves differently; predictions are an EDK2 model validated on OVMF.
+.SH SEE ALSO
+.BR mokutil (1),
+.BR tpm2_eventlog (1),
+.BR fwupdmgr (1),
+.BR systemd\-cryptenroll (1).
+Documentation in
+.IR /usr/share/doc/bcic/ ,
+including TROUBLESHOOTING.md.
+.SH AUTHORS
+Mana Sharma and Gaurang Goel, Bennett University, 2026.
