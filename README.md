@@ -1,6 +1,6 @@
-# bcic: Boot Chain Integrity Checker
+# Mudra: Boot Chain Integrity Checker
 
-bcic checks how a Linux computer started, says whether that start can be trusted, and explains the answer twice: in plain words for anyone, and in full detail for experts. It also predicts what a Secure Boot update will do before you install it, and keeps a tamper-evident record of every start. Its desktop interface is called **Mudra**.
+This project checks how a Linux computer started, says whether that start can be trusted, and explains the answer twice: in plain words for anyone, and in full detail for experts. It also predicts what a Secure Boot update will do before you install it, and keeps a tamper-evident record of every start. Its desktop interface is called **Mudra**.
 
 bcic only reads. It never changes firmware settings, the TPM or disk encryption.
 
