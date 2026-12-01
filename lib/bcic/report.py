@@ -304,6 +304,43 @@ def prediction_section(m: Model, texts: Texts, name: str, changes: list,
     return section, found
 
 
+def attestation_section(m: Model, texts: Texts, qdir: Path, nonce: bytes) -> tuple[dict, list[Finding], witness.Witness]:
+    """H3-lite: the quote in QDIR, checked against the nonce and against this bundle's event log."""
+    from bcic import attest
+
+    res = attest.verify(Path(qdir), nonce, m.replay)
+    a = res.attest
+    ev = [Evidence("attestation key", f"sha256 {res.ak_sha256[:32]}...", "ak.pem"),
+          Evidence("quoted PCR digest", res.quoted_digest or "none", "quote.msg"),
+          Evidence("nonce", "matches the challenge" if res.fresh else "does not match", "quote.msg")]
+    if a and a.magic_ok:
+        ev.append(Evidence("TPM clock", f"reset count {a.reset_count}, restart count {a.restart_count}", "quote.msg"))
+    if res.cross_check:
+        ev.append(Evidence("cross-check", res.cross_check, "tpm2_checkquote"))
+    found = []
+    quote_ok = res.signed and res.fresh and res.selection_ok
+    found.append(make("AT.QUOTE", "green" if quote_ok else "red", "attestation", texts,
+                      "; ".join(res.notes) + ".", variant=None if quote_ok else "bad", evidence=ev))
+    if res.replay_ok is not None:
+        found.append(make("AT.REPLAY", "green" if res.replay_ok else "red", "attestation", texts,
+                          f"PCRs 0-7 ({res.bank}) replayed from this bundle's event log hash to "
+                          f"{res.replayed_digest or 'nothing'}; the TPM signed {res.quoted_digest or 'nothing'}.",
+                          variant=None if res.replay_ok else "bad",
+                          evidence=[Evidence("replayed", res.replayed_digest or "-", "eventlog"),
+                                    Evidence("quoted", res.quoted_digest or "-", "quote.msg")]))
+    found.append(make("AT.KEY", "info", "attestation", texts,
+                      "The attestation key was made by this TPM for this quote, but it is not chained to the "
+                      "TPM maker's endorsement certificate, so a fully faked software TPM is not ruled out."))
+    w = witness.Witness("W9", "The boot record came from this machine's TPM", res.ok if quote_ok else False, [
+        {"name": "TPM quote (signed, fresh)", "value": f"PCR digest {res.quoted_digest[:16]}" if res.quoted_digest else "unreadable", "when": "now"},
+        {"name": "Event log replay", "value": f"PCR digest {res.replayed_digest[:16]}" if res.replayed_digest else "not compared", "when": "boot"}],
+        "AT.REPLAY" if quote_ok else "AT.QUOTE")
+    section = {"bank": res.bank, "signature": res.signed, "fresh": res.fresh, "pcrs_selected": res.selection_ok,
+               "replay": res.replay_ok, "quoted_digest": res.quoted_digest, "replayed_digest": res.replayed_digest,
+               "ak_sha256": res.ak_sha256, "verified": res.ok}
+    return section, found, w
+
+
 def _pack_finding(texts: Texts) -> Finding:
     """KN.PACK: the facts bcic compares against are the ones its maintainers signed."""
     pack = kpack.active()
@@ -319,8 +356,9 @@ def _pack_finding(texts: Texts) -> Finding:
 
 def analyse(path: str | Path, texts: Texts | None = None,
             knowledge: certs.Knowledge | None = None, history_dir: Path | None = None,
-            prediction: tuple | None = None) -> tuple[dict, int]:
-    """prediction: (name, changes) or (name, changes, replace), as prediction_section takes them."""
+            prediction: tuple | None = None, attestation: tuple | None = None) -> tuple[dict, int]:
+    """prediction: (name, changes) or (name, changes, replace), as prediction_section takes them.
+    attestation: (quote folder, nonce bytes), checked against this bundle (H3-lite)."""
     texts = texts or load_texts()
     knowledge = knowledge or certs.load_knowledge()
     b = bundle.load(path)
@@ -353,6 +391,10 @@ def analyse(path: str | Path, texts: Texts | None = None,
     if prediction is not None and m.log is not None:
         report["prediction"], found_p = prediction_section(m, texts, *prediction)
         found += found_p
+    if attestation is not None:
+        report["attestation"], found_t, w9 = attestation_section(m, texts, *attestation)
+        found += found_t
+        witnesses.append(w9)
     report["machine"] = _machine(m)
     report["verdict"] = verdict(found, texts)
     report["findings"] = [f.to_dict() for f in found]

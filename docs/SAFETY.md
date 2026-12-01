@@ -26,7 +26,7 @@ Bundles never contain serial numbers, system UUIDs, TPM endorsement certificates
 
 ## Threat model: what bcic cannot do (say this in the viva before anyone asks)
 
-1. bcic runs on the machine it checks. Malware with kernel access can feed it false data. Only verifying somewhere else closes that gap: remote attestation with a TPM quote (`bcic attest`, H3-lite) or a separate read-only system booted from USB.
+1. bcic runs on the machine it checks. Malware with kernel access can feed it false data. Only verifying somewhere else closes that gap: remote attestation with a TPM quote (`bcic attest`, H3-lite, built) or a separate read-only system booted from USB.
 2. bcic sees only what firmware exposes through Linux. It does not read the firmware image in the flash chip.
 3. An event log that replays to the TPM's values proves the log is genuine, not that what it records is good. That judgement comes from rules and known-good references, which can be out of date.
 4. Behaviour of real firmware differs between makers. Every claim about firmware behaviour is labelled with the machines it was tested on.

@@ -138,7 +138,7 @@ Label predictions "EDK2 model, validated on OVMF"; real firmware may differ, and
 
 **Fleet table.** `bcic fleet *.json`: one row per machine, one column per readiness item and witness.
 
-**Attest-lite (stretch).** `tpm2_createek` / `tpm2_createak` as transient objects, `tpm2_quote` over PCRs 0-7 with a nonce from the verifier, verified on the other laptop with `tpm2_checkquote`. No persistent TPM objects, ever.
+**Attest-lite (H3, built: `lib/bcic/attest.py`).** The checking machine makes a nonce (`bcic attest challenge`). The checked machine (`sudo bcic attest quote`) captures a bundle, then `tpm2_createek` and `tpm2_createak` make transient keys and `tpm2_quote` signs PCRs 0-7 of one bank with the nonce; transient objects are flushed, nothing persistent is ever created. The checking machine (`bcic attest verify`) checks with bcic's own code: the RSASSA SHA-256 signature over TPMS_ATTEST with the AK's public key, the nonce in `extraData`, the PCR selection, and that the bundle's event log replays to the quoted `pcrDigest`; `tpm2_checkquote` is a cross-check. Findings `AT.QUOTE`, `AT.REPLAY`, `AT.KEY`; witness W9. Limit: the AK is not chained to the TPM maker's EK certificate (no credential activation), so a fully emulated TPM is not ruled out. Tested against swtpm in CI.
 
 ## App, report and notifier
 

@@ -74,6 +74,14 @@ Say: each start is a record that holds the hash of the one before. Change one da
 
 Put it back: `rm -rf demo/history && mv demo/history-clean demo/history`.
 
+### 4b. Proof from a second machine (1.5 minutes, both laptops)
+
+On the owner's laptop: `bin/bcic attest challenge` (prints a nonce, writes `nonce.txt`).
+On the teammate's laptop: `sudo bin/bcic attest quote --nonce <that nonce> -o quote`, then send the `quote` folder over.
+On the owner's laptop: `bin/bcic attest verify quote --nonce nonce.txt --html -o attest.html` and open it: Expert view, witness W9.
+
+Say: the report no longer relies on the checked machine telling the truth. Its TPM signed PCRs 0 to 7 together with our fresh number, and the event log replays to exactly what it signed. Then edit one byte of `quote/bundle/eventlog/binary_bios_measurements` with a copy and verify again: W9 turns red. Limit, said plainly: the signing key is not yet tied to the TPM maker's certificate.
+
 ### 5. Safety and limits (1.5 minutes)
 
 ```

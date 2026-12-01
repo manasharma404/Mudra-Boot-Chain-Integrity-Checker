@@ -35,6 +35,8 @@ COMMANDS: list[tuple[str, str, str, str]] = [
      "Predict PCR 7, start-up and disk unlocking if a Secure Boot update were installed", "B6"),
     ("fleet REPORT.json... [--tsv] [-o FILE]", "no",
      "One table across many machines' reports", "B7"),
+    ("attest challenge|quote|verify", "quote",
+     "Prove a start to a second machine: the TPM signs PCRs 0-7 and a fresh nonce", "B8"),
     ("knowledge verify [DIR]", "no",
      "Check the signature on the knowledge pack (known certificates and dates)", "B8"),
 ]
@@ -309,6 +311,103 @@ def history_cmd(args: list[str]) -> int:
     return EXIT_GREEN
 
 
+def attest_cmd(args: list[str]) -> int:
+    """bcic attest challenge | quote | verify: prove a machine's start to a second machine (H3-lite)."""
+    import argparse
+    import os
+    import shutil
+    import subprocess
+
+    from bcic import attest
+
+    p = argparse.ArgumentParser(prog="bcic attest", description="Prove a machine's start with a TPM quote.")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    c = sub.add_parser("challenge", help="on the checking machine: write a fresh nonce")
+    c.add_argument("-o", dest="output", default="nonce.txt")
+    q = sub.add_parser("quote", help="on the checked machine (root): capture, then have the TPM sign PCRs 0-7")
+    q.add_argument("--nonce", required=True, help="the challenge: hex, or the file bcic attest challenge wrote")
+    q.add_argument("-o", dest="output", required=True, help="new folder for the bundle and the quote")
+    q.add_argument("--bank", default="sha256")
+    q.add_argument("--no-sandbox", action="store_true")
+    v = sub.add_parser("verify", help="on the checking machine: check the quote and analyse the bundle")
+    v.add_argument("folder")
+    v.add_argument("--nonce", required=True)
+    view = v.add_mutually_exclusive_group()
+    for name in ("plain", "expert", "json", "html"):
+        view.add_argument(f"--{name}", dest="view", action="store_const", const=name)
+    v.add_argument("-o", dest="output")
+    try:
+        opts = p.parse_args(args)
+    except SystemExit as exc:
+        return EXIT_GREEN if exc.code == 0 else EXIT_USAGE
+
+    if opts.cmd == "challenge":
+        nonce = attest.new_nonce()
+        Path(opts.output).write_text(nonce + "\n")
+        print(f"{nonce}\nWritten to {opts.output}. Give it to the machine being checked:\n"
+              f"  sudo bcic attest quote --nonce {nonce} -o quote")
+        return EXIT_GREEN
+    try:
+        nonce = attest.read_nonce(opts.nonce)
+    except (ValueError, OSError) as exc:
+        print(f"bcic attest: the nonce is not usable: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+
+    if opts.cmd == "quote":
+        if os.geteuid() != 0:
+            print("bcic attest quote reads the event log and uses the TPM, which needs root.\n"
+                  f"Run: sudo bcic attest quote --nonce {nonce.hex()} -o {opts.output}", file=sys.stderr)
+            return EXIT_NOT_ROOT
+        if shutil.which("tpm2_quote") is None:
+            print("bcic attest quote needs tpm2-tools (Arch: pacman -S tpm2-tools).", file=sys.stderr)
+            return EXIT_UNAVAILABLE
+        out = Path(opts.output).resolve()
+        if out.exists() and any(out.iterdir()):
+            print(f"bcic attest: {out} is not empty.", file=sys.stderr)
+            return EXIT_USAGE
+        (out / "bundle").mkdir(parents=True)
+        rc = _collect(out / "bundle", False, opts.no_sandbox, "capture")
+        if rc != 0:
+            print(f"bcic attest: the capture failed (status {rc}).", file=sys.stderr)
+            return EXIT_COULD_NOT_ANALYSE
+        env = {} if os.environ.get("TPM2TOOLS_TCTI") or not Path("/dev/tpmrm0").exists() else \
+            {"TPM2TOOLS_TCTI": "device:/dev/tpmrm0"}
+        try:
+            attest.make_quote(nonce, out, opts.bank, env)
+        except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
+            print(f"bcic attest: the TPM quote failed: {exc}", file=sys.stderr)
+            return EXIT_COULD_NOT_ANALYSE
+        owner = os.environ.get("SUDO_UID"), os.environ.get("SUDO_GID")
+        if all(owner):
+            for path in [out, *out.rglob("*")]:
+                os.chown(path, int(owner[0]), int(owner[1]), follow_symlinks=False)
+        print(f"Quote and bundle written to {out}. Send the whole folder to the checking machine:\n"
+              f"  bcic attest verify {out.name} --nonce nonce.txt")
+        return EXIT_GREEN
+
+    from bcic.report import analyse
+    from bcic.views import expert, json, plain
+    folder = Path(opts.folder)
+    if not (folder / "quote.msg").is_file():
+        print(f"bcic attest: {folder} holds no quote (quote.msg).", file=sys.stderr)
+        return EXIT_COULD_NOT_ANALYSE
+    if opts.view == "html" and not opts.output:
+        print("bcic attest verify: --html needs -o FILE.html", file=sys.stderr)
+        return EXIT_USAGE
+    report, code = analyse(folder / "bundle" if (folder / "bundle").is_dir() else folder, attestation=(folder, nonce))
+    if opts.view == "html":
+        from bcic.views import html
+        text = html.render(report, entry=html.entry_page())
+    else:
+        text = {"plain": plain, "expert": expert, "json": json}[opts.view or "plain"].render(report)
+    if opts.output:
+        Path(opts.output).write_text(text, encoding="utf-8")
+    else:
+        sys.stdout.write(text)
+    verified = (report.get("attestation") or {}).get("verified")
+    return code if verified else max(code, EXIT_RED)
+
+
 def knowledge_cmd(args: list[str]) -> int:
     """bcic knowledge verify [DIR]: check a knowledge pack's signature and file hashes."""
     from bcic import knowledge
@@ -427,6 +526,8 @@ def main(argv: list[str] | None = None) -> int:
         return preflight_cmd(args[1:])
     if name == "check":
         return check_cmd(args[1:])
+    if name == "attest":
+        return attest_cmd(args[1:])
     if name == "knowledge":
         return knowledge_cmd(args[1:])
     if name == "fleet":

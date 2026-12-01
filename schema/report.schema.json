@@ -263,6 +263,21 @@
         }
       }
     },
+    "attestation": {
+      "description": "H3-lite: a TPM quote over PCRs 0-7 checked against the nonce and this bundle's event log",
+      "type": "object",
+      "properties": {
+        "bank": {"type": "string"},
+        "signature": {"type": "boolean"},
+        "fresh": {"type": "boolean"},
+        "pcrs_selected": {"type": "boolean"},
+        "replay": {"type": ["boolean", "null"]},
+        "quoted_digest": {"type": "string"},
+        "replayed_digest": {"type": "string"},
+        "ak_sha256": {"type": "string"},
+        "verified": {"type": "boolean"}
+      }
+    },
     "preflight": {
       "description": "Checklist before a Secure Boot or firmware update",
       "type": "array",
@@ -653,6 +668,7 @@
             "agility",
             "history",
             "prediction",
+            "attestation",
             "collection"
           ]
         },

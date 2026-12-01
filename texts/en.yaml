@@ -460,6 +460,33 @@ DRIFT@MOK:
 DRIFT@UNEXPLAINED:
   draft: true
   plain: 'Something in PCR {pcr} changed ({what}) that bcic has no rule for yet. It is listed so nothing is hidden.'
+AT.QUOTE:
+  draft: true
+  fix: []
+  plain: The other computer's security chip signed its start-up record just now, for this check, with a key the chip made for it.
+  title: The security chip signed this report
+AT.QUOTE@bad:
+  draft: true
+  fix:
+  - Make a new challenge with bcic attest challenge and take a new quote with it. If this happens again, do not trust reports from that computer.
+  plain: The signed statement from the other computer's security chip does not check out (wrong signature, an old challenge, or the wrong measurements), so this report could have been made up.
+  title: The security chip's signature does not check out
+AT.REPLAY:
+  draft: true
+  fix: []
+  plain: The start-up record in this report is exactly the one the security chip signed, so software on that computer did not edit it.
+  title: The report matches what the security chip signed
+AT.REPLAY@bad:
+  draft: true
+  fix:
+  - Capture and quote again in one go (bcic attest quote, as root). If it still differs, the record on that computer was changed.
+  plain: The start-up record sent with the quote is not the one the security chip signed. It was changed, or comes from another start.
+  title: The report does not match what the security chip signed
+AT.KEY:
+  draft: true
+  fix: []
+  plain: The key that signed was made by the chip for this check. bcic does not yet check the chip maker's certificate for it, so a machine faking an entire security chip is not ruled out.
+  title: What this proof does not cover
 KN.PACK:
   draft: true
   fix: []

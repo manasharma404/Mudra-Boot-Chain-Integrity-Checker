@@ -35,6 +35,7 @@ Firmware does not check expiry dates, so nothing breaks on the day. What changes
 - **What-if predictor.** `bcic predict` applies an update to a copy of this machine's records the way EDK2 firmware does. It then tells you three things: the new PCR 7, whether every boot program would still be accepted, and whether a TPM-unlocked disk will ask for its recovery key.
 - **History and drift.** Every start is recorded in a hash chain: editing, deleting or reordering a record breaks it. `bcic history diff` explains what changed between two starts (firmware update, new kernel, changed boot menu, updated key lists).
 - **Crypto-agility.** The key types, sizes and hash algorithms in use, the TPM's supported algorithms and PCR banks, and what NIST IR 8547 means for them (RSA and ECC deprecated after 2030, disallowed after 2035).
+- **Proof from a second machine.** `bcic attest` has the checked machine's TPM sign PCRs 0 to 7 together with a fresh challenge from the checking machine, which then verifies the signature and that the event log replays to exactly what the TPM signed (witness W9). Malware on the checked machine can no longer simply invent a clean report.
 - **Preflight.** `bcic preflight` lists what to check and have ready before a Secure Boot or firmware update: room in the firmware's variable store, disks that unlock with the TPM, Windows with BitLocker on the same machine, the recovery keys.
 - **Get help.** `bcic analyse --markdown` writes a redacted summary to paste into a forum post or bug report (Mudra has a button for it).
 - **Mudra, report, notification, fleet.** A desktop window, a single-file HTML report, a notification at login, a boot service that records every start, and a table across many machines.
@@ -48,7 +49,7 @@ Firmware does not check expiry dates, so nothing breaks on the day. What changes
 
 What bcic cannot do:
 
-1. It runs on the machine it checks. Malware with kernel access could feed it false data. Only checking from somewhere else closes that gap (a TPM quote checked by another machine, or a separate system booted from USB).
+1. It runs on the machine it checks. Malware with kernel access could feed it false data. `bcic attest` closes most of that gap by having the TPM sign what it measured, checked on a second machine; the signing key is not yet chained to the TPM maker's certificate, so a fully faked TPM is not ruled out.
 2. It sees only what the firmware exposes through Linux, not the firmware image in the flash chip.
 3. A log that matches the TPM proves the log is genuine, not that what it records is good. That judgement comes from rules and known-good references, which can be out of date.
 4. Firmware from different makers behaves differently. Every claim about firmware behaviour says which machines it was tested on.
@@ -81,6 +82,9 @@ bcic predict ~/boot-evidence --scenario add-2023  # what would the 2023 certific
 bcic predict ~/boot-evidence --update DBUpdate.bin --var db
 bcic history list | verify | diff A B             # the record of every start
 bcic fleet reports/*.json                         # one row per machine
+bcic attest challenge                             # on the checking machine: a fresh nonce
+sudo bcic attest quote --nonce HEX -o quote       # on the checked machine: the TPM signs PCRs 0-7
+bcic attest verify quote --nonce nonce.txt        # on the checking machine: signature, nonce, replay
 ```
 
 Scenarios for `predict`: `add-2023`, `revoke-uefi-2011`, `revoke-windows-pca-2011`. `--update` takes a signed update file or a bare signature list.
