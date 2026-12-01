@@ -180,20 +180,26 @@ def _w4(m: Model, texts: Texts, found) -> tuple[Witness | None, list[Finding]]:
     banks = sorted({b for e in events for b in e.digests})
     files = esp_hashes(m, banks)
     same, changed, missing, builtin, ev = [], [], [], [], []
+    by_lower = {k.lower(): k for k in files}
     for e in events:
         path = e.decoded.get("file_path")
         hits = [p for p, hs in files.items() if any(hs.get(b) == d for b, d in e.digests.items())]
         label = path or f"event {e.index} (no file path: loaded from memory or firmware)"
+        # The file at the path that booted decides; an identical copy elsewhere (a fallback loader)
+        # must not hide a change to the booted file itself.
+        at_path = by_lower.get(path.replace("\\", "/").lstrip("/").lower()) if path else None
         if e.decoded.get("firmware_volume"):        # from the firmware's own flash: never on the ESP
             builtin.append(f"event {e.index}")
             ev.append(Evidence(f"event {e.index}", "built into the firmware (firmware volume), not a file on the ESP",
                                "eventlog PCR 4"))
+        elif at_path and at_path not in hits:
+            changed.append(label)
+            ev.append(Evidence(label, "file on the ESP differs from what booted"
+                               + (f" (an unchanged copy remains at {', '.join(hits)})" if hits else ""),
+                               "eventlog PCR 4 / esp"))
         elif hits:
             same.append(label)
             ev.append(Evidence(label, f"same Authenticode hash as {', '.join(hits)}", "eventlog PCR 4 / esp"))
-        elif path and (p := path.replace("\\", "/").lstrip("/").lower()) in {k.lower() for k in files}:
-            changed.append(label)
-            ev.append(Evidence(label, "file on the ESP differs from what booted", "eventlog PCR 4 / esp"))
         else:
             missing.append(label)
             ev.append(Evidence(label, "not found on the ESP", "eventlog PCR 4"))

@@ -123,6 +123,18 @@ def test_w4_file_changed_since_boot(tmp_path: Path) -> None:
 
 
 @needs_stub
+def test_w4_unchanged_copy_does_not_hide_a_changed_booted_file(tmp_path: Path) -> None:
+    data = STUB.read_bytes()
+    changed = bytearray(data)
+    s = pe.parse(data).ranges[-1]
+    changed[s[0] + 10] ^= 0xFF
+    files = w4_files(data, bytes(changed))
+    files["esp/files/EFI/BOOT/BOOTX64.EFI"] = data   # an identical fallback copy of what booted
+    f = by_id(run(tmp_path, files)[0])["W4.ESP"]
+    assert f["severity"] == "amber" and "EFI/BOOT/BOOTX64.EFI" in str(f["evidence"])
+
+
+@needs_stub
 def test_w4_not_on_the_esp(tmp_path: Path) -> None:
     data = STUB.read_bytes()
     files = w4_files(data, b"MZ not this one")
