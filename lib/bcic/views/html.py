@@ -43,8 +43,13 @@ def _css(p: Path) -> str:
 def report_script(report: dict | None) -> str:
     if report is None:
         return ""
+    from bcic.views import markdown
     data = json.dumps(report, ensure_ascii=False).replace("<", "\\u003c")   # no </script> break-out
-    return f"<script>window.BCIC_REPORT = {data};</script>"
+    try:
+        summary = json.dumps(markdown.render(report), ensure_ascii=False).replace("<", "\\u003c")
+    except (KeyError, TypeError, AttributeError):   # a partial report (could not analyse): no summary button
+        summary = "null"
+    return f"<script>window.BCIC_REPORT = {data}; window.BCIC_SUMMARY = {summary};</script>"
 
 
 def render(report: dict | None, ui_dir: Path = UI_DIR, entry: str = "index.html", app: bool = False) -> str:

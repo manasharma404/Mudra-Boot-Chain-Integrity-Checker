@@ -47,6 +47,14 @@ class Api:
         target.write_text(html.render(self.report, entry=html.entry_page()), encoding="utf-8")
         return str(target)
 
+    def save_summary(self) -> str:
+        """The redacted Markdown summary as a file (when the window cannot use the clipboard)."""
+        from bcic.views import markdown
+        stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+        target = self.out_dir / f"bcic-summary-{stamp}.md"
+        target.write_text(markdown.render(self.report), encoding="utf-8")
+        return str(target)
+
     def open_bundle_folder(self) -> str | None:
         path = Path(self.report.get("source", {}).get("path", ""))
         folder = path if path.is_dir() else path.parent

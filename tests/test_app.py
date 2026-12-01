@@ -55,10 +55,18 @@ def test_only_the_app_window_gets_the_start_up_sound(tmp_path: Path, report) -> 
     assert out.index(flag) < out.index("document.title")                     # set before the UI's script runs
 
 
+def test_the_page_carries_the_redacted_summary_and_the_window_can_save_it(tmp_path: Path, report) -> None:
+    out = html.render(report, tiny_ui(tmp_path))
+    summary = json.loads(re.search(r"window.BCIC_SUMMARY = (.*?);</script>", out, re.S).group(1))
+    assert summary.startswith("## bcic ")
+    saved = Path(app.Api(report, out_dir=tmp_path).save_summary())
+    assert saved.read_text(encoding="utf-8") == summary and saved.suffix == ".md"
+
+
 def test_report_json_cannot_close_the_script(tmp_path: Path, report) -> None:
     report["verdict"]["title"] = "</script><script>alert(1)</script>"
     out = html.render(report, tiny_ui(tmp_path))
-    injected = re.search(r"<script>window.BCIC_REPORT = (.*?);</script>", out, re.S).group(1)
+    injected = re.search(r"<script>window.BCIC_REPORT = (.*?); window.BCIC_SUMMARY = ", out, re.S).group(1)
     assert json.loads(injected)["verdict"]["title"] == report["verdict"]["title"]
     assert "</script><script>alert" not in out
 

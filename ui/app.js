@@ -87,7 +87,55 @@
       out.push(el("section", { "class": "section" }, [head("Needs your attention", attention.length + " of " + r.findings.length + " checks"),
         el("div", { "class": "cards" }, attention.map(function (f) { return findingCard(f, false); }))]));
     }
+    var at = r.attestation;
+    if (at) {                                        // H3: this report was checked from a second machine
+      var sev = at.verified ? "green" : "red";
+      out.push(el("section", { "class": "section" }, [head("Checked from a second machine", "TPM quote over PCRs 0 to 7"),
+        el("article", { "class": "gl-card attest-card", "data-sev": sev }, [
+          tag(sev, at.verified ? "Proved by the security chip" : "Not proved", true),
+          el("p", { text: at.verified
+            ? "This computer's security chip signed its start-up record for a fresh challenge, and the record in this report is exactly what it signed."
+            : "The signed statement from this computer's security chip does not match this report, or does not check out. Do not rely on it." }),
+          el("dl", { "class": "meta" }, [["Signature", at.signature ? "verifies" : "does not verify"], ["Challenge", at.fresh ? "matches" : "does not match"],
+            ["Record", at.replay === true ? "matches what the chip signed" : at.replay === false ? "differs from what the chip signed" : "not compared"],
+            ["Quoted digest", short(at.quoted_digest)]].reduce(function (acc, row) {
+            acc.push(el("dt", { text: row[0] })); acc.push(el("dd", { text: row[1] })); return acc; }, []))])]));
+    }
     return out;
+  }
+
+  // Actions under every view: share a redacted summary; in the Mudra window, save or open files.
+  function actions() {
+    var api = window.pywebview && window.pywebview.api, note = el("p", { "class": "action-note", "aria-live": "polite" });
+    var row = el("div", { "class": "actions" });
+    function say(t) { note.textContent = t; }
+    if (window.BCIC_SUMMARY) {
+      var copy = el("button", { "class": "gl-btn gl-btn--secondary", type: "button", text: "Copy summary for a forum post" });
+      copy.addEventListener("click", function () {
+        var text = window.BCIC_SUMMARY;
+        var done = function () { say("Copied: a redacted summary (no serial numbers, boot ID or disk IDs). Paste it into your post."); };
+        var fallback = function () {
+          if (api && api.save_summary) { api.save_summary().then(function (p) { say("Saved the summary to " + p); }); return; }
+          var box = el("textarea", { "class": "summary-box", readonly: "readonly", rows: "10" }); box.value = text;
+          row.parentNode.appendChild(box); box.focus(); box.select();
+          say("Your browser blocked copying: the summary is selected below, press Ctrl+C.");
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+        else fallback();
+      });
+      row.appendChild(copy);
+    }
+    if (api && api.export_html) {
+      var save = el("button", { "class": "gl-btn gl-btn--secondary", type: "button", text: "Save report as HTML" });
+      save.addEventListener("click", function () { api.export_html().then(function (p) { say("Saved to " + p); }); });
+      row.appendChild(save);
+    }
+    if (api && api.open_bundle_folder) {
+      var open = el("button", { "class": "gl-btn gl-btn--secondary", type: "button", text: "Open the evidence folder" });
+      open.addEventListener("click", function () { api.open_bundle_folder().then(function (p) { say(p ? "Opened " + p : "The evidence folder is not on this computer."); }); });
+      row.appendChild(open);
+    }
+    return row.children.length ? el("section", { "class": "section actions-wrap" }, [row, note]) : null;
   }
 
   function plainView(r) {
@@ -217,11 +265,23 @@
     return out;
   }
 
+  // Before any update: the preflight checklist (space, sealed disks, BitLocker, keys to have ready).
+  function preflightSection(r) {
+    var items = r.preflight || [];
+    if (!items.length) return null;
+    var word = { green: "Ready", amber: "Prepare", red: "Stop", info: "Note" };
+    return el("section", { "class": "section" }, [head("Before you install an update", "what to check and have ready"),
+      el("ul", { "class": "checklist preflight" }, items.map(function (i) {
+        return el("li", { "data-sev": i.severity, title: i.detail }, [icon(i.severity),
+          el("span", {}, [el("b", { text: i.title }), el("small", { text: i.detail })]), tag(i.severity, word[i.severity], true)]);
+      }))]);
+  }
+
   function whatifView(r) {
-    var p = r.prediction;
-    if (!p) return [el("p", { "class": "empty", text: "No prediction in this report. Make one before an update with: bcic predict BUNDLE --scenario add-2023" })];
+    var p = r.prediction, pre = preflightSection(r);
+    if (!p) return [pre, el("p", { "class": "empty", text: "No prediction in this report. Make one before an update with: bcic predict BUNDLE --scenario add-2023" })];
     var h1 = r.findings.filter(function (f) { return /^H1\./.test(f.id); });
-    var out = [el("section", { "class": "section" }, [head("If you install " + p.update, p.model),
+    var out = [pre, el("section", { "class": "section" }, [head("If you install " + p.update, p.model),
       el("div", { "class": "cards" }, bySeverity(h1).map(function (f) { return findingCard(f, false); }))])];
     out.push(el("section", { "class": "panel" }, [head("PCR 7, now and after"), el("table", { "class": "readout" }, [
       el("thead", {}, [el("tr", {}, ["Bank", "Now", "", "After the update", ""].map(function (t) { return el("th", { text: t }); }))]),
@@ -254,7 +314,7 @@
     box.textContent = "";
     var views = { verdict: verdictView, plain: plainView, expert: expertView,
                   history: historyView, whatif: whatifView };
-    views[mode](r).forEach(function (n) { box.appendChild(n); });
+    views[mode](r).concat([actions()]).forEach(function (n) { if (n) box.appendChild(n); });
   }
 
   // r may be null (the page opened straight from disk, with no report): the keys still light,
@@ -263,7 +323,9 @@
     if (r) {
       document.getElementById("headline").textContent = r.verdict.title;
       document.getElementById("lead").textContent = r.verdict.plain;
-      document.getElementById("credit").textContent = "Mudra · bcic " + r.tool.version + " · read-only · report made " + when(r.generated_utc);
+      var k = r.knowledge || {};
+      document.getElementById("credit").textContent = "Mudra · bcic " + r.tool.version + " · read-only · report made " + when(r.generated_utc)
+        + (k.pack ? " · knowledge pack " + k.pack + (k.signature === "valid" ? ", signed" : ", NOT verified") : "");
     } else {
       document.getElementById("headline").textContent = "No report loaded";
       document.getElementById("lead").textContent = "Open a report made with bcic report, or the Mudra app.";
