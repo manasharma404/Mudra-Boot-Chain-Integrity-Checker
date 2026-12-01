@@ -54,6 +54,8 @@ Stable ids. Wording for each lives in `texts/en.yaml` (the owner edits it); the 
 | Id | Severity rule |
 | --- | --- |
 | `LUKS.TPM` | info: which LUKS volumes unlock with the TPM and which PCRs they depend on |
+| `PF.BITLOCKER` | info: a BitLocker volume on this machine (Windows dual boot); preflight asks for its recovery key before an update |
+| `PF.WINDOWS` | info: Windows Boot Manager in the boot entries, no BitLocker volume seen |
 | `LUKS.AT.RISK` | amber: a TPM-unlocked volume depends on PCR 7 and W2 says the policy changed since boot, or fwupd has a pending KEK, db or dbx update: the next boot will ask for the recovery key once |
 
 ## Crypto-agility (H6)

@@ -19,8 +19,10 @@ COMMANDS: list[tuple[str, str, str, str]] = [
      "Capture to a temporary bundle, analyse it, print the result", "B2"),
     ("capture -o DIR [--redact]", "yes",
      "Copy the read-only evidence into a bundle", "B2"),
-    ("analyse BUNDLE [--plain|--expert|--json] [-o FILE]", "no",
-     "Analyse a bundle or a quick-capture tarball", "B1"),
+    ("analyse BUNDLE [--plain|--expert|--json|--markdown] [-o FILE]", "no",
+     "Analyse a bundle or a quick-capture tarball; --markdown: summary to share", "B1"),
+    ("preflight BUNDLE [--json]", "no",
+     "Checklist before a Secure Boot or firmware update: space, sealed disks, BitLocker", "B8"),
     ("report BUNDLE -o FILE.html", "no",
      "Single-file HTML report: the app's interface with the data inlined", "B3"),
     ("app [REPORT.json]", "no",
@@ -61,7 +63,7 @@ def analyse_cmd(args: list[str]) -> int:
     import argparse
 
     from bcic.report import analyse
-    from bcic.views import expert, json, plain
+    from bcic.views import expert, json, markdown, plain
 
     p = argparse.ArgumentParser(prog="bcic analyse", description="Analyse a bundle or a quick-capture tarball.")
     p.add_argument("bundle")
@@ -69,6 +71,8 @@ def analyse_cmd(args: list[str]) -> int:
     view.add_argument("--plain", dest="view", action="store_const", const="plain")
     view.add_argument("--expert", dest="view", action="store_const", const="expert")
     view.add_argument("--json", dest="view", action="store_const", const="json")
+    view.add_argument("--markdown", dest="view", action="store_const", const="markdown",
+                      help="redacted summary to paste into a forum post or bug report")
     p.add_argument("-o", dest="output", help="write to FILE instead of the terminal")
     p.add_argument("--history", dest="history", help="compare with this history folder (H2)")
     try:
@@ -76,7 +80,7 @@ def analyse_cmd(args: list[str]) -> int:
     except SystemExit as exc:
         return EXIT_GREEN if exc.code == 0 else EXIT_USAGE
     report, code = analyse(opts.bundle, history_dir=Path(opts.history) if opts.history else None)
-    text = {"plain": plain, "expert": expert, "json": json}[opts.view or "plain"].render(report)
+    text = {"plain": plain, "expert": expert, "json": json, "markdown": markdown}[opts.view or "plain"].render(report)
     if opts.output:
         Path(opts.output).parent.mkdir(parents=True, exist_ok=True)
         with open(opts.output, "w", encoding="utf-8") as fh:
@@ -148,6 +152,38 @@ def _collect(out: Path, redact: bool, no_sandbox: bool, who: str) -> int:
               file=sys.stderr)
     quiet = {"stdout": subprocess.DEVNULL} if who == "check" else {}   # check's stdout is the report alone
     return subprocess.run(cmd, timeout=900, **quiet).returncode
+
+
+def preflight_cmd(args: list[str]) -> int:
+    """bcic preflight BUNDLE [--json]: what to check and have ready before an update."""
+    import argparse
+    import json as _json
+
+    from bcic.report import analyse
+
+    p = argparse.ArgumentParser(prog="bcic preflight", description="Checklist before a Secure Boot or firmware update.")
+    p.add_argument("bundle")
+    p.add_argument("--json", action="store_true")
+    try:
+        opts = p.parse_args(args)
+    except SystemExit as exc:
+        return EXIT_GREEN if exc.code == 0 else EXIT_USAGE
+    report, code = analyse(opts.bundle)
+    items = report.get("preflight")
+    if items is None:
+        print("bcic preflight: the bundle could not be read; run bcic analyse for the reason.", file=sys.stderr)
+        return code
+    if opts.json:
+        sys.stdout.write(_json.dumps(items, indent=2, ensure_ascii=False) + "\n")
+    else:
+        import textwrap
+        word = {"green": "OK", "amber": "Prepare", "red": "Stop", "info": "Note"}
+        print("Before you install a Secure Boot or firmware update:\n")
+        for i in items:
+            print(f"  [{word[i['severity']]}] {i['title']}")
+            print(textwrap.fill(i["detail"], 88, initial_indent="      ", subsequent_indent="      "))
+    worst = max(({"green": 0, "info": 0, "amber": 1, "red": 2}[i["severity"]] for i in items), default=0)
+    return worst
 
 
 def check_cmd(args: list[str]) -> int:
@@ -368,6 +404,8 @@ def main(argv: list[str] | None = None) -> int:
         return analyse_cmd(args[1:])
     if name == "capture":
         return capture_cmd(args[1:])
+    if name == "preflight":
+        return preflight_cmd(args[1:])
     if name == "check":
         return check_cmd(args[1:])
     if name == "fleet":

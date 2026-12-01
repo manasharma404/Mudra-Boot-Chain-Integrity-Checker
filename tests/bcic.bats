@@ -19,7 +19,7 @@ setup() {
 }
 
 @test "every command is built: none says it is not built yet" {
-  for c in check capture analyse report history predict fleet; do
+  for c in check capture analyse preflight report history predict fleet; do
     run "$BCIC" "$c" --help
     [ "$status" -eq 0 ]
     [[ "$output" != *"not built yet"* ]]

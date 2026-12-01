@@ -263,6 +263,20 @@
         }
       }
     },
+    "preflight": {
+      "description": "Checklist before a Secure Boot or firmware update",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "severity", "title", "detail"],
+        "properties": {
+          "id": {"type": "string"},
+          "severity": {"enum": ["green", "amber", "red", "info"]},
+          "title": {"type": "string"},
+          "detail": {"type": "string"}
+        }
+      }
+    },
     "events": {
       "description": "Every event the firmware recorded in PCRs 0 to 7, in log order (objective 1)",
       "type": "array",

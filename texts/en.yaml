@@ -41,6 +41,17 @@ LUKS.AT.RISK:
     time you start after installing it, your disk will ask for its recovery key instead of opening by
     itself.
   title: Have your recovery key ready before updating
+PF.BITLOCKER:
+  draft: true
+  fix:
+  - Before any Secure Boot or firmware update, find the BitLocker recovery key (in the Microsoft account at aka.ms/myrecoverykey, or printed).
+  plain: 'Windows on this computer uses BitLocker ({volumes}). BitLocker checks how the computer started, so after a Secure Boot update Windows may ask for its recovery key once.'
+  title: Windows here uses BitLocker
+PF.WINDOWS:
+  draft: true
+  fix: []
+  plain: Windows is installed on this computer too. If BitLocker is on in Windows, have its recovery key ready before a Secure Boot update.
+  title: Windows is installed on this computer
 LUKS.TPM:
   fix: []
   plain: Your encrypted disk opens automatically because the security chip vouches for how the computer

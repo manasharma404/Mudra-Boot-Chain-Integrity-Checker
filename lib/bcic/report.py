@@ -9,7 +9,7 @@ import struct
 from pathlib import Path
 
 from bcic import __version__, agility, bundle, certs, witness
-from bcic.checks import encryption, esp, measured, rollover, secureboot
+from bcic.checks import encryption, esp, measured, preflight, rollover, secureboot
 from bcic.findings import Evidence, Finding, Texts, load_texts, make, verdict
 from bcic.model import Model, build
 
@@ -329,6 +329,7 @@ def analyse(path: str | Path, texts: Texts | None = None,
     found += found_w
     w2 = next((w for w in witnesses if w.id == "W2"), None)
     found += encryption.check(m, texts, policy_changed=bool(w2 and w2.agree is False))
+    found += preflight.check(m, texts)
     agility_report, found_a = agility.analyse(m, texts)
     found += found_a
     found = merge_quirks(found)
@@ -348,6 +349,8 @@ def analyse(path: str | Path, texts: Texts | None = None,
     if "KEK" in m.stores or "db" in m.stores:
         report["readiness"] = rollover.readiness(m)
     report["agility"] = agility_report
+    report["preflight"] = preflight.preflight(
+        found, sorted(d for d, toks in encryption.tpm_volumes(m).items() if any(7 in t["pcrs"] for t in toks)))
     report["knowledge"] = {"microsoft-certs.json": knowledge.generated,
                            "nist-ir8547.json": agility.load_nist()["generated"]}
     return report, EXIT[report["verdict"]["severity"]]
