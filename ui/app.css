@@ -139,8 +139,18 @@ html.no-launch .launch, html.launched .launch { display: none; }
 .panel.events td { vertical-align: top; }
 .panel.events td.type { font-family: var(--font-mono, ui-monospace, monospace); font-size: 12px; color: var(--ink-muted); }
 
+/* ---------- Live background under the report ----------
+   A fixed canvas behind everything (under the stage's film grain): a blue glow rising from the bottom
+   and soft grainy orbs riding slow waves, drawn by app.js. It fades in as the report comes into view. */
+.ambient { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0;
+  background:
+    radial-gradient(120% 55% at 50% 112%, color-mix(in srgb, var(--glow-400) 34%, transparent), transparent 62%),
+    radial-gradient(60% 40% at 15% 105%, color-mix(in srgb, #6b5cff 16%, transparent), transparent 70%),
+    linear-gradient(to top, color-mix(in srgb, var(--glow-900) 55%, transparent), transparent 48%); }
+@media print { .ambient { display: none; } }
+
 /* Hero text explains, so it is read first: bigger and lit by the same blue as the keys. */
-.gl-hero p.lead { font-size: 20px; line-height: 30px; max-width: 34ch; color: #d6ecfa;
+.gl-hero p.lead { font-size: 20px; line-height: 30px; max-width: 62ch; color: #d6ecfa;
   text-shadow: 0 0 18px color-mix(in srgb, var(--glow-400) 45%, transparent); }
 .gl-hero-actions { gap: var(--space-3); }
 .gl-hero-actions .gl-btn { height: 48px; padding: 0 28px; font-size: 16px; }
@@ -191,18 +201,45 @@ html.no-launch .launch, html.launched .launch { display: none; }
 
 .report { position: relative; z-index: 1; padding: 0 var(--space-6) var(--space-24); }
 .report[hidden] { display: none; }
-.report-inner { max-width: 720px; margin: 0 auto; display: grid; gap: var(--space-8); }
-.report[data-mode="expert"] .report-inner { max-width: 1200px; }
+/* Wider and denser than a reading column: the report is a dashboard of checks, not an essay. */
+.report-inner { max-width: 960px; margin: 0 auto; display: grid; gap: 28px; }
+.report[data-mode="plain"] .report-inner { max-width: 1160px; }
+.report[data-mode="expert"] .report-inner { max-width: 1280px; }
 .report h2 { margin: 0; color: var(--ink); }
-.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); }
-.section-head p { margin: 0; color: var(--ink-faint); font-size: 14px; }
-.section { display: grid; gap: var(--space-4); }
-.cards { display: grid; gap: var(--space-4); }
+/* Section headings: larger, lit in the key blue, with a short line of light under them (the launch's line). */
+.section-head { position: relative; display: flex; align-items: flex-end; justify-content: space-between;
+  gap: var(--space-4); padding-bottom: 12px; }
+.section-head::after { content: ""; position: absolute; left: 0; bottom: 0; width: 72px; height: 2px; border-radius: 1px;
+  background: linear-gradient(90deg, var(--glow-200), color-mix(in srgb, #6b5cff 70%, transparent), transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--glow-200) 70%, transparent); }
+.section-head .heading { font: 600 26px/32px var(--font-sans); letter-spacing: -0.015em; color: #eef7ff;
+  text-shadow: 0 0 22px color-mix(in srgb, var(--glow-400) 55%, transparent),
+               0 0 2px color-mix(in srgb, var(--glow-200) 45%, transparent); }
+.panel .section-head .heading { font-size: 21px; line-height: 28px; }
+.section-head p { margin: 0; color: color-mix(in srgb, var(--glow-200) 65%, var(--ink-faint)); font-size: 14px; }
+.section { display: grid; gap: 14px; }
+.cards { display: grid; gap: 12px; }
+/* Plain view: two columns of cards, and no pill on each card (its section heading says Secure, Info ...;
+   the light line along the card's top edge keeps the colour). */
+.report[data-mode="plain"] .cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); }
+.report[data-mode="plain"] .checklist { grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 8px; }
+.report[data-mode="plain"] .cards > .gl-card:only-child { grid-column: 1 / -1; }   /* a lone card spans the row */
+.report[data-mode="plain"] .gl-card-head { display: none; }
+.report[data-mode="plain"] .gl-card h3 { margin-top: 0; }
 .gl-card[data-sev] { --sev: var(--sev); }
 .gl-card .gl-card-head .tag { margin: 0; }
-.gl-card h3 { font: 500 18px/24px var(--font-sans); }
-.gl-card .expert { margin: var(--space-3) 0 0; font: 400 13px/20px var(--font-mono); color: var(--glow-200);
+.report .gl-card { padding: 20px 22px; }
+.gl-card h3 { font: 600 19px/25px var(--font-sans); letter-spacing: -0.01em; }
+.report .gl-card p { font-size: 16px; line-height: 24px; color: #aab8c6; }
+.report .gl-fix li { font-size: 15px; line-height: 22px; }
+.gl-card .expert { margin: var(--space-3) 0 0; font: 400 13.5px/21px var(--font-mono); color: var(--glow-200);
   overflow-wrap: anywhere; }
+.report .gl-card p.expert { font-size: 13.5px; line-height: 21px; color: var(--glow-200); }   /* keep the facts compact */
+.report .gl-card p:empty { display: none; }
+.report .gl-evidence dd { font-size: 13px; line-height: 19px; }
+.report .gl-evidence { grid-template-columns: minmax(0, 34%) minmax(0, 1fr); }   /* long labels wrap; values get room */
+.report .gl-evidence dt { overflow-wrap: anywhere; }
+.report .readout, .report .meta { font-size: 13px; line-height: 19px; }
 
 .verdict-card { text-align: center; padding: var(--space-8) var(--space-6); }
 .verdict-card .tag { margin-bottom: var(--space-4); }
@@ -214,8 +251,9 @@ html.no-launch .launch, html.launched .launch { display: none; }
   padding: 12px var(--space-4); border-radius: var(--radius-sm); background: var(--void-raised); }
 .checklist li svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75;
   stroke-linecap: round; stroke-linejoin: round; color: var(--sev); }
-.checklist li span { color: var(--ink); font-size: 15px; }
-.checklist li small { color: var(--ink-faint); font-size: 13px; }
+.checklist li span { color: var(--ink); font-size: 16px; }
+.checklist li small { color: var(--ink-faint); font-size: 14px; }
+.report .checklist li { padding: 11px var(--space-4); }
 
 /* Witness rows in a half-width panel: fact and tag on one line, the sources below, wrapping */
 .panel .gl-witness { grid-template-columns: 1fr max-content; row-gap: var(--space-3); }

@@ -79,6 +79,18 @@ the live glass key row as designed.
   problem, could not read); each mode has a line per outcome in `texts/en.yaml` (`MODE.*`), with
   this start's numbers filled in. Verdict keeps the verdict's own words. "Expert view" hides while
   in Expert.
+- **Hero line, wider.** The line under the headline may run to about 62 characters, so it reads as
+  one or two wide lines, still centred.
+- **The report, denser and brighter.** Plain view is two columns of cards (a lone card spans the
+  row) up to 1160 px wide, without the per-card pill its section heading already gives; other views
+  are up to 960 px, Expert 1280 px. Card titles 19 px semibold, text 16 px and brighter, tighter
+  gaps; evidence labels take at most a third of a card. Section headings are 26 px, lit in the key
+  blue, with a short line of light under them (the launch's line).
+- **Live background under the report.** As the report scrolls into view, a blue glow rises from the
+  bottom and soft grainy orbs ride three slow waves, with fine dust rising, in the spirit of the old
+  Galaxy live wallpapers. Every motion completes whole cycles in 20 s, so it keeps changing (waves
+  swell and settle, violet comes and goes, a bright pulse travels along each wave) and then loops
+  without a seam. Invisible over the hero; a still picture under "reduce motion"; hidden in print.
 - **Start-up sound.** A tiny chime as the M lights: three soft sine tones (C6, then G6 with a quiet
   C7) and a short echo, synthesised in `app.js` (no recording), peaking about 22 dB below full
   scale and gone in about 0.6 s. Only the Mudra window plays it (`window.BCIC_APP`); a report

@@ -99,6 +99,7 @@ Turn the sound on first. Check, and note anything that looks or sounds wrong:
 - On opening (about 3 seconds): a small spark flashes with a very short, quiet chime, a line of light appears and "Reading how this computer started" types above it, the line rises into a glowing key with the M, and that key flies into the middle of the key row as the other keys rise. A click skips it.
 - The sentence under the headline is large and readable; the buttons are big.
 - Click each key: the row turns like a wheel until that key is in the middle, and the headline, the sentence and the white button change to say what that mode shows for your computer. Also try the left and right arrow keys, and a sideways swipe on the touchpad over the keys.
+- Scroll down: a blue glow and slowly drifting orbs come up behind the report; Plain view shows the checks in two columns with glowing section headings.
 - Expert: a long "Event log" table at the bottom, one row per measurement in PCRs 0 to 7.
 - What-if: "Before you install an update" checklist.
 - At the bottom of any view: "Copy summary for a forum post", "Save report as HTML", "Open the evidence folder". Try all three.

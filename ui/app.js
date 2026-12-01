@@ -526,6 +526,107 @@
   }
   if (window.BCIC_APP) setTimeout(chime, 300);   // as the M lights up
 
+  // ---------- Live background under the report ----------
+  // In the spirit of the old Galaxy live wallpapers: soft, grainy orbs ride three slow waves across the
+  // bottom of the window, with fine dust rising, over a blue glow (CSS). Every motion completes a whole
+  // number of cycles in 20 s, so the scene keeps changing (the waves swell and settle, violet comes and
+  // goes, a brightness pulse travels along each wave) and then loops without a seam. It fades in as the
+  // report comes into view, does no work while invisible, and is a still picture under "reduce motion".
+  // Time comes from a Web Animation, so anything that seeks the page's animations also seeks this.
+  (function ambient() {
+    var cv = document.getElementById("ambient");
+    if (!cv || !cv.getContext || !cv.animate) return;
+    var ctx = cv.getContext("2d"), LOOP = 20000, TAU = Math.PI * 2, W = 0, H = 0, dpr = 1, alpha = 0;
+    var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var clock = cv.animate([{ transform: "none" }, { transform: "none" }], { duration: LOOP, iterations: Infinity });
+    var report = document.getElementById("report");
+
+    // One grainy orb image per colour: a soft core and halo, with per-pixel noise in the alpha.
+    function rnd(seed) { return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+    var rand = rnd(20261201);
+    var sprites = [[207, 234, 255], [127, 198, 242], [54, 160, 218], [29, 140, 212], [155, 140, 255], [143, 240, 255]].map(function (c) {
+      var s = document.createElement("canvas"), n = 96, g;
+      s.width = s.height = n;
+      g = s.getContext("2d");
+      var grad = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+      grad.addColorStop(0, "rgba(" + c + ",1)");
+      grad.addColorStop(0.22, "rgba(" + c + ",0.75)");
+      grad.addColorStop(0.55, "rgba(" + c + ",0.18)");
+      grad.addColorStop(1, "rgba(" + c + ",0)");
+      g.fillStyle = grad; g.fillRect(0, 0, n, n);
+      var img = g.getImageData(0, 0, n, n), d = img.data;
+      for (var i = 3; i < d.length; i += 4) d[i] = Math.min(255, d[i] * (0.62 + 0.76 * rand()));
+      g.putImageData(img, 0, 0);
+      return s;
+    });
+    // Three waves: height, swing, wavelength, speed of the wave and of its orbs (whole cycles per loop),
+    // orb count and size, the two colours it moves between, and a phase.
+    var waves = [
+      { y: 0.80, amp: 0.07, len: 1.15, flow: 1, ride: 1, n: 26, r: 15, a: 1, b: 5, ph: 0.0 },
+      { y: 0.87, amp: 0.05, len: 0.80, flow: -2, ride: -1, n: 20, r: 11, a: 2, b: 4, ph: 1.9 },
+      { y: 0.70, amp: 0.09, len: 1.70, flow: 1, ride: 1, n: 14, r: 24, a: 3, b: 0, ph: 3.7 }
+    ].map(function (w) {
+      w.orbs = [];
+      for (var i = 0; i < w.n; i++) w.orbs.push({ u: (i + rand() * 0.6) / w.n, k: 1 + Math.floor(rand() * 3), p: rand() * TAU, dy: (rand() - 0.5) * 0.035 });
+      return w;
+    });
+    var dust = [];
+    for (var i = 0; i < 46; i++) dust.push({ x: rand(), u: rand(), n: 1 + Math.floor(rand() * 2), m: 1 + Math.floor(rand() * 3), p: rand() * TAU, r: 0.6 + rand() * 1.4 });
+
+    function size() {
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      W = cv.width = Math.round(innerWidth * dpr); H = cv.height = Math.round(innerHeight * dpr);
+    }
+    function draw(ms) {
+      var th = (ms % LOOP) / LOOP * TAU;                       // 0..2π over the 20 s loop
+      ctx.clearRect(0, 0, W, H);
+      ctx.globalCompositeOperation = "lighter";
+      waves.forEach(function (w, wi) {
+        var swell = 0.55 + 0.45 * Math.sin(th + w.ph);         // the wave grows and settles
+        var lift = 0.025 * Math.sin(2 * th + w.ph);            // and drifts up and down
+        var mix = 0.5 + 0.5 * Math.sin(th + w.ph * 1.3);       // between its two colours
+        w.orbs.forEach(function (o) {
+          var u = ((o.u + w.ride * th / TAU) % 1 + 1) % 1;     // position along the wave, 0..1
+          var x = (u * 1.2 - 0.1) * W;
+          var y = (w.y + lift + o.dy + w.amp * swell * Math.sin(TAU * (u * 1.2 - 0.1) / w.len + w.flow * th + w.ph)) * H;
+          var pulse = 0.55 + 0.45 * Math.sin(TAU * u * 1.5 - 3 * th + wi);        // a bright pulse travelling along
+          var r = w.r * dpr * (0.55 + 0.45 * Math.sin(o.k * th + o.p)) * (0.8 + 0.4 * swell);
+          var edge = Math.min(1, u / 0.08, (1 - u) / 0.08);    // fade in and out at the window's edges
+          var a = (0.16 + 0.5 * pulse) * edge * (wi === 2 ? 0.6 : 1);
+          ctx.globalAlpha = a * (1 - mix); ctx.drawImage(sprites[w.a], x - r * 2, y - r * 2, r * 4, r * 4);
+          ctx.globalAlpha = a * mix; ctx.drawImage(sprites[w.b], x - r * 2, y - r * 2, r * 4, r * 4);
+        });
+      });
+      ctx.globalCompositeOperation = "source-over";
+      dust.forEach(function (d) {                              // fine dust rising through the glow
+        var v = ((d.u + d.n * th / TAU) % 1 + 1) % 1;
+        var y = H * (1.02 - v * 0.75), x = (d.x + 0.006 * Math.sin(d.m * th + d.p)) * W;
+        ctx.globalAlpha = (0.25 + 0.35 * Math.sin(d.m * th + d.p)) * Math.min(1, v / 0.15, (1 - v) / 0.25);
+        ctx.fillStyle = "#cfeaff";
+        ctx.beginPath(); ctx.arc(x, y, d.r * dpr, 0, TAU); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+    }
+    function visibility() {                                    // fade in as the report comes up the window
+      var top = report && !report.hidden ? report.getBoundingClientRect().top : innerHeight;
+      alpha = Math.max(0, Math.min(1, (innerHeight * 0.95 - top) / (innerHeight * 0.6)));
+      cv.style.opacity = alpha.toFixed(3);
+    }
+    function frame() {
+      visibility();                                            // one layout read a frame: follows scrolling and views
+      if (alpha > 0.01 && !document.hidden) draw(clock.currentTime || 0);
+      requestAnimationFrame(frame);
+    }
+    size();
+    window.addEventListener("resize", function () { size(); if (still) { visibility(); draw(6000); } });
+    if (still) {                                               // reduce motion: one still picture
+      clock.pause();
+      window.addEventListener("scroll", visibility, { passive: true });
+      window.addEventListener("load", function () { visibility(); draw(6000); });
+      visibility(); draw(6000);
+    } else requestAnimationFrame(frame);
+  })();
+
   // ?report-only hides the hero: for printing and for screenshots of a view.
   if (/[?&]report-only\b/.test(location.search)) {
     document.getElementById("top").hidden = true;
