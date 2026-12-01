@@ -8,7 +8,7 @@ import re
 import struct
 from pathlib import Path
 
-from bcic import __version__, agility, bundle, certs, knowledge as kpack, witness
+from bcic import __version__, agility, bundle, certs, knowledge as kpack, modes, witness
 from bcic.checks import encryption, esp, measured, preflight, rollover, secureboot
 from bcic.findings import Evidence, Finding, Texts, load_texts, make, verdict
 from bcic.model import Model, build
@@ -370,6 +370,8 @@ def analyse(path: str | Path, texts: Texts | None = None,
     if b.fatal:
         report["verdict"] = verdict(found, texts, "unreadable")
         report["findings"] = [f.to_dict() for f in found]
+        report["outcome"] = "unreadable"
+        report["modes"] = modes.texts_for(report, "unreadable", texts)
         return report, EXIT_COULD_NOT_ANALYSE
 
     m = build(b, knowledge)
@@ -412,4 +414,6 @@ def analyse(path: str | Path, texts: Texts | None = None,
     report["knowledge"] = {"microsoft-certs.json": knowledge.generated,
                            "nist-ir8547.json": agility.load_nist()["generated"],
                            "pack": pack.version or "unsigned", "signature": "valid" if pack.valid else "invalid"}
+    report["outcome"] = modes.outcome(found)
+    report["modes"] = modes.texts_for(report, report["outcome"], texts)
     return report, EXIT[report["verdict"]["severity"]]

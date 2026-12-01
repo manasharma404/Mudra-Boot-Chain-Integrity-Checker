@@ -263,6 +263,23 @@
         }
       }
     },
+    "outcome": {
+      "description": "Which typical outcome this start is (lib/bcic/modes.py); picks the wording of each mode",
+      "enum": ["unreadable", "problem", "off", "updated", "not-ready", "attention", "secure"]
+    },
+    "modes": {
+      "description": "What Mudra's headline, line and main button say for each view, for this start",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["title", "lead", "cta"],
+        "properties": {
+          "title": {"type": "string"},
+          "lead": {"type": "string"},
+          "cta": {"type": "string"}
+        }
+      }
+    },
     "attestation": {
       "description": "H3-lite: a TPM quote over PCRs 0-7 checked against the nonce and this bundle's event log",
       "type": "object",

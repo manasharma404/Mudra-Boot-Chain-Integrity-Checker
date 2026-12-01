@@ -545,3 +545,95 @@ H1.LUKS:
   - 'After the first restart, re-enrol the security chip yourself: systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 <your partition> (bcic never does).'
   plain: 'Your encrypted disk ({volumes}) opens with the security chip, which checks how the computer started. This update changes that, so the first start after it will ask for the recovery key.'
   title: Have your recovery key ready before this update
+MODE.plain:
+  draft: true
+  title: In plain words
+  plain: 'All {checks} checks on this start, each explained without jargon: what it looked at and what it found.'
+  cta: Read it in plain words
+MODE.plain@secure:
+  draft: true
+  title: Everything checks out
+  plain: 'All {checks} checks passed. Read what each one looked at, in plain words.'
+MODE.plain@problem:
+  draft: true
+  title: Something is wrong
+  plain: '{first}. Read what that means and what to do first, in plain words.'
+MODE.plain@off:
+  draft: true
+  title: Secure Boot is off
+  plain: This computer starts any program, signed or not. Read what that leaves open and how to turn it on safely.
+MODE.plain@updated:
+  draft: true
+  title: An update is waiting for a restart
+  plain: '{first}: expected after an update, until the next restart. Read why, and when it would not be.'
+MODE.plain@not-ready:
+  draft: true
+  title: Ready today, not for 2026
+  plain: Microsoft's 2023 certificates are missing. This computer starts securely now; read what changes later and what to do.
+MODE.plain@attention:
+  draft: true
+  title: '{things} to look at'
+  plain: '{first}. Read what it means and what to do, without jargon.'
+MODE.expert:
+  draft: true
+  title: The evidence
+  plain: '{events} measurements in PCRs 0 to 7, {pcrs} PCRs replayed exactly, {agree} witnesses in agreement. Every fact with its source.'
+  cta: See the evidence
+MODE.expert@problem:
+  draft: true
+  title: Where the evidence disagrees
+  plain: '{first}. Every finding shows the bytes behind it and which sources disagree.'
+MODE.expert@updated:
+  draft: true
+  title: What changed, byte by byte
+  plain: 'The firmware''s record of this start, against the files on disk now: {first}.'
+MODE.expert@off:
+  draft: true
+  title: What the firmware recorded
+  plain: 'Secure Boot is off, but the record still shows what started: {events} measurements, {pcrs} PCRs replayed exactly.'
+MODE.history:
+  draft: true
+  title: Every start, on record
+  plain: '{starts} recorded, each holding the fingerprint of the one before, so any edit shows. Since the last start: {changes}.'
+  cta: See the history
+MODE.history@empty:
+  draft: true
+  title: Every start, on record
+  plain: No starts are recorded in this report yet. With the boot service on, bcic keeps a tamper-evident record of every start.
+  cta: How history works
+MODE.history@updated:
+  draft: true
+  title: What changed since the last start
+  plain: '{changes} since the previous recorded start. bcic names each one: firmware, boot menu, boot loader or kernel.'
+  cta: See what changed
+MODE.history@problem:
+  draft: true
+  title: Was it like this before?
+  plain: 'Compare this start with the {starts} on record to see when the problem began. The records are chained, so none can be quietly edited.'
+  cta: Compare starts
+MODE.whatif:
+  draft: true
+  title: Before you update
+  plain: What the next Secure Boot update would do here, and what to have ready first.
+  cta: See the checklist
+MODE.whatif@prediction:
+  draft: true
+  title: 'If you install {update}'
+  plain: How start-up would change, whether every boot program would still start, and which disks would ask for a key.
+  cta: See the prediction
+MODE.whatif@not-ready:
+  draft: true
+  title: Getting ready for 2026
+  plain: Adding Microsoft's 2023 certificates changes how start-up is recorded. See what to have ready before you do it.
+MODE.whatif@off:
+  draft: true
+  title: Updates while Secure Boot is off
+  plain: No certificate update can stop this computer starting while Secure Boot is off. Turning it on is the bigger change; check first.
+MODE.whatif@problem:
+  draft: true
+  title: Fix this before updating
+  plain: '{first}. Sort that out before installing Secure Boot updates; the checklist shows what else to have ready.'
+MODE.whatif@updated:
+  draft: true
+  title: Restart before the next update
+  plain: An update is already waiting for a restart. Restart first, then check what the next one would change.

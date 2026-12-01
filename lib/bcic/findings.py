@@ -87,10 +87,12 @@ class Finding:
     witnesses: list[str] = field(default_factory=list)
     refs: list[str] = field(default_factory=list)
     wording: str = "final"      # not in the JSON: lets views mark draft or pending wording
+    variant: str = ""           # not in the JSON: which wording variant was used (modes.outcome reads it)
 
     def to_dict(self) -> dict:
         d = asdict(self)
         d.pop("wording")
+        d.pop("variant")
         d["evidence"] = [{k: v for k, v in e.items() if v != "" or k != "source"} for e in d["evidence"]]
         return d
 
@@ -102,7 +104,7 @@ def make(fid: str, severity: str, category: str, texts: Texts, expert: str, *,
     w = texts.get(fid, variant, params)
     return Finding(fid, severity, category, w.title, w.plain or expert, expert,
                    [] if severity in ("green", "info") else w.fix,
-                   evidence or [], witnesses or [], refs or [], w.status)
+                   evidence or [], witnesses or [], refs or [], w.status, variant or "")
 
 
 def worst(findings: list[Finding]) -> str:
