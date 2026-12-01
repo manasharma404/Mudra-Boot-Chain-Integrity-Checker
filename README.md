@@ -4,6 +4,8 @@ bcic checks how a Linux computer started, says whether that start can be trusted
 
 bcic only reads. It never changes firmware settings, the TPM or disk encryption.
 
+New to Secure Boot, or to this code? [docs/EXPLAINER.md](docs/EXPLAINER.md) tells the whole story, from why Secure Boot exists to which file does what, with viva questions and answers.
+
 ## Why now
 
 Secure Boot decides which programs a PC may start, using certificates stored in the firmware. Microsoft's 2011 certificates, which almost every PC relies on, are reaching the end of their life:
@@ -161,7 +163,7 @@ Every check returns findings (id, severity, plain text, expert facts, fix steps,
 | `tests/` | pytest and bats |
 | `vm/` | the lab: OVMF variable stores, the ground-truth runs and their results |
 | `packaging/` | Arch package, boot service, login notification |
-| `docs/` | specification, architecture, safety rules, findings, testing |
+| `docs/` | the explainer, specification, architecture, safety rules, findings, testing |
 
 Run the tests with `python3 -m pytest -q` and `bats tests/`.
 
